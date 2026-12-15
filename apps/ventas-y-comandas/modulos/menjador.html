@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Menús menjador · Motor RR</title>
+    <link rel="stylesheet" href="../css/brigada.css" />
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/ui.css" />
+    <link rel="stylesheet" href="../css/app.css" />
+  </head>
+  <body class="pagina-comanda app app--motor">
+    <a class="saltar" href="#contenido">Salta al contingut</a>
+    <aside class="rail">
+      <div class="rail__marca">
+        <div class="rail__app"><b>Motor RR</b><span>Centre Demo</span></div>
+      </div>
+      <nav class="rail__nav" aria-label="Eines">
+        <div class="rail__grupo">Treball</div>
+        <a class="rail__item" href="../index.html"><span data-ico="casa"></span><span>Portada</span></a>
+        <a class="rail__item" href="../modulos/vendes.html"
+          ><span data-ico="euro"></span><span>Números final de mes</span></a
+        >
+        <a class="rail__item" href="../modulos/menjador.html" aria-current="page"
+          ><span data-ico="cubiertos"></span><span>Menús menjador</span></a
+        >
+        <a class="rail__item" href="../modulos/esmorzar.html"
+          ><span data-ico="plato"></span><span>Números esmorzar</span></a
+        >
+        <div class="rail__grupo">Consulta</div>
+        <a class="rail__item" href="../modulos/historial.html"
+          ><span data-ico="grafico"></span><span>Historial</span></a
+        >
+        <a class="rail__item" href="../pruebas/pruebas.html"
+          ><span data-ico="ok"></span><span>Proves</span></a
+        >
+      </nav>
+      <div class="rail__pie">
+        <div class="rail__sinred">
+          <span data-ico="sinRed" data-ico-clase="ico ico--sm"></span><span>Sense connexió</span>
+        </div>
+        <div class="rail__firma">
+          <img class="firma-marca" src="../img/firma-rr.svg" alt="" /><span>MOTOR RR</span>
+        </div>
+        <span>Brigada Web v2 · 2026</span>
+      </div>
+    </aside>
+
+    <div class="lienzo">
+      <header class="cab">
+        <div class="cab__titulo">
+          <div class="cab__migas">
+            <a href="../index.html">Motor RR</a><span>›</span><span>Menús menjador</span>
+          </div>
+          <h1 id="cab-titol">Menús menjador</h1>
+        </div>
+        <div class="cab__acciones">
+          <span class="archivo oculto" id="cab-arxiu"
+            ><span data-ico="excel" data-ico-clase="ico ico--sm"></span><b id="cab-arxiu-nom"></b
+          ></span>
+          <span class="chip chip--neutro" id="fecha"></span>
+        </div>
+      </header>
+
+      <main class="contenido" id="contenido">
+        <nav class="pasos no-imprimir" id="pasos" aria-label="Passos">
+          <button class="paso" type="button" data-pas="1" aria-current="step">
+            <span class="paso__n">1</span><span class="paso__tx"><b>1 · Carregar</b><span></span></span>
+          </button>
+          <button class="paso" type="button" data-pas="2" disabled>
+            <span class="paso__n">2</span
+            ><span class="paso__tx"><b>2 · Classificar plats</b><span></span></span>
+          </button>
+          <button class="paso" type="button" data-pas="3" disabled>
+            <span class="paso__n">3</span><span class="paso__tx"><b>3 · Revisar</b><span></span></span>
+          </button>
+          <button class="paso" type="button" data-pas="4" disabled>
+            <span class="paso__n">4</span><span class="paso__tx"><b>4 · Imprimir</b><span></span></span>
+          </button>
+        </nav>
+        <section id="pantalla-carga" class="centro-carga">
+          <div class="tarjeta tarjeta--acento">
+            <div class="tarjeta__cab">
+              <h2>Carregar el fitxer</h2>
+              <div class="br-acciones"><span id="menu-carga"></span></div>
+            </div>
+            <div class="tarjeta__cuerpo">
+              <div id="drop" class="drop" tabindex="0" role="button">
+                <span data-ico="subir" data-ico-clase="ico ico--xl"></span
+                ><strong>Excel de PEDIDOS diaris</strong
+                ><span class="mut"
+                  >Es descarten les cancel·lades · fulls A4 de cuina (per hora i tipus), de menjador (una per
+                  hora) i de bistec els divendres · .xlsx o .xlsm</span
+                >
+              </div>
+              <div id="error" class="aviso aviso--error tarea-pre oculto" role="alert"></div>
+            </div>
+          </div>
+        </section>
+        <section id="pantalla-resultados" class="oculto no-imprimir">
+          <div class="barra-modulo">
+            <button id="btn-previa" class="br-btn br-btn--primario" type="button">
+              Previsualitza i imprimeix</button
+            ><button id="btn-tipus" class="br-btn" type="button">Tipus dels plats (1r / 2n)…</button
+            ><button id="btn-nou" class="br-btn" type="button">Fitxer nou</button>
+          </div>
+          <div class="controles-previos">
+            <div class="campo">
+              <label class="etiqueta-campo" for="in-data">Data del servei</label
+              ><input
+                id="in-data"
+                class="br-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="10"
+                placeholder="dd/mm/aaaa"
+              />
+            </div>
+            <div class="campo">
+              <span class="etiqueta-campo">Dia</span><span id="dia-setmana" class="mut"></span>
+            </div>
+            <label class="check"
+              ><input id="chk-bistec" type="checkbox" /> Inclou el full de bistec (surt sol els
+              divendres)</label
+            >
+          </div>
+          <p id="total" class="mut"></p>
+          <p id="anuncio" class="sr" role="status"></p>
+          <div id="avisos" class="avisos-lista" aria-live="polite"></div>
+          <div id="franjas"></div>
+        </section>
+      </main>
+
+      <footer class="pie-app no-imprimir">
+        Motor RR · Centre Demo · tot s'executa en aquest ordinador, sense connexió.
+      </footer>
+    </div>
+    <div
+      id="vista-previa"
+      class="vista-previa oculto"
+      role="dialog"
+      aria-label="Previsualització d'impressió"
+    >
+      <div class="vp-cab">
+        <button id="vp-torna" class="br-btn" type="button">← Torna a la comanda</button
+        ><button id="vp-imprimeix" class="br-btn br-btn--primario" type="button">Imprimeix</button
+        ><button id="vp-desa" class="br-btn" type="button">Imprimeix i desa al historial</button
+        ><span class="espacio"></span
+        ><label for="vp-zoom"
+          >Zoom
+          <select id="vp-zoom" class="br-select">
+            <option value="0.4">40 %</option>
+            <option value="0.6" selected>60 %</option>
+            <option value="0.8">80 %</option>
+            <option value="1">100 %</option>
+          </select></label
+        >
+      </div>
+      <div id="vp-avisos" class="vp-aviso avisos-lista" aria-live="polite"></div>
+      <div id="hojas" class="hojas"></div>
+    </div>
+
+    <script src="../js/brigada.js"></script>
+    <script src="../js/iconos.js"></script>
+    <script src="../js/pasos.js"></script>
+    <script src="../js/brigada-datos.js"></script>
+    <script src="../datos/correus-base.js"></script>
+    <script src="../datos/tarifari-base.js"></script>
+    <script src="../datos/platos-base.js"></script>
+    <script src="../modulos/limites-reglas.js"></script>
+    <script src="../modulos/comun-reglas.js"></script>
+    <script src="../modulos/vendes-reglas.js"></script>
+    <script src="../modulos/cocina-reglas.js"></script>
+    <script src="../modulos/esmorzar-reglas.js"></script>
+    <script src="../modulos/historial-reglas.js"></script>
+    <script src="../modulos/calcul-reglas.js"></script>
+    <script src="../modulos/contracte-reglas.js"></script>
+    <script src="../modulos/contracte-vista.js"></script>
+    <script src="../modulos/zip-minimo.js"></script>
+    <script src="../modulos/xlsx-escritura.js"></script>
+    <script src="../modulos/exportar-informes.js"></script>
+    <script src="../modulos/xlsx-parche.js"></script>
+    <script src="../modulos/almacen-motor.js"></script>
+    <script src="../modulos/dialogos-motor.js"></script>
+    <script src="../modulos/dialogos-menjador.js"></script>
+    <script src="../modulos/graficos-svg.js"></script>
+    <script src="../modulos/xlsx-demanda.js"></script>
+    <script src="../modulos/pagina.js"></script>
+    <script src="../modulos/fulls-vista.js"></script>
+    <script src="menjador.js"></script>
+  </body>
+</html>

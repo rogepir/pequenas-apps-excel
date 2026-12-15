@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Generador d'escandalls · Escandalls</title>
+    <link rel="stylesheet" href="../css/brigada.css" />
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/ui.css" />
+    <link rel="stylesheet" href="../css/app.css" />
+  </head>
+  <body class="pagina-escandall app app--escandalls">
+    <a class="saltar" href="#contenido">Salta al contingut</a>
+    <aside class="rail">
+      <div class="rail__marca">
+        <div class="rail__app"><b>Escandalls</b><span>Versió de demostració</span></div>
+      </div>
+      <nav class="rail__nav" aria-label="Eines">
+        <div class="rail__grupo">Treball</div>
+        <a class="rail__item" href="../index.html" title="Portada" aria-label="Portada"
+          ><span data-ico="casa"></span><span>Portada</span></a
+        >
+        <a
+          class="rail__item"
+          href="../modulos/escandall.html"
+          aria-current="page"
+          title="Generador d&#x27;escandalls"
+          aria-label="Generador d&#x27;escandalls"
+          ><span data-ico="calculadora"></span><span>Generador d&#x27;escandalls</span></a
+        >
+        <a
+          class="rail__item"
+          href="../modulos/activacio.html"
+          title="Activació de producte"
+          aria-label="Activació de producte"
+          ><span data-ico="caja"></span><span>Activació de producte</span></a
+        >
+        <div class="rail__grupo">Consulta</div>
+        <a class="rail__item" href="../pruebas/pruebas.html" title="Proves" aria-label="Proves"
+          ><span data-ico="ok"></span><span>Proves</span></a
+        >
+      </nav>
+      <div class="rail__pie">
+        <div class="rail__sinred">
+          <span data-ico="sinRed" data-ico-clase="ico ico--sm"></span><span>Sense connexió</span>
+        </div>
+        <div class="rail__firma">
+          <svg class="firma-marca" viewBox="0 0 118 108" aria-hidden="true">
+            <g
+              transform="translate(4,4)"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="17"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9.5,5 V95" />
+              <path d="M9.5,13 H33 A20,20 0 0 1 33,53 H11" />
+              <path d="M29,53 L54,95" />
+              <path d="M57.5,5 V95" />
+              <path d="M57.5,13 H81 A20,20 0 0 1 81,53 H59" />
+              <path d="M77,53 L102,95" />
+            </g></svg
+          ><span>MOTOR RR</span>
+        </div>
+        <span>Brigada Web v2 · 2026</span>
+      </div>
+    </aside>
+
+    <div class="lienzo">
+      <header class="cab">
+        <div class="cab__titulo">
+          <div class="cab__migas">
+            <a href="../index.html">Escandalls</a><span>›</span><span>Generador d&#x27;escandalls</span>
+          </div>
+          <h1 id="cab-titol">Generador d&#x27;escandalls</h1>
+        </div>
+        <div class="cab__acciones">
+          <span
+            class="chip chip--aviso chip--punto oculto no-imprimir"
+            id="chip-pendent"
+            role="status"
+          ></span>
+          <span class="chip chip--neutro" id="fecha"></span>
+        </div>
+      </header>
+
+      <main class="contenido" id="contenido">
+        <nav class="pasos no-imprimir" id="pasos" aria-label="Passos">
+          <button class="paso" type="button" data-pas="1" aria-current="step">
+            <span class="paso__n">1</span
+            ><span class="paso__tx"><b>1 · Dades de l&#x27;esdeveniment</b><span></span></span>
+          </button>
+          <button class="paso" type="button" data-pas="2" disabled>
+            <span class="paso__n">2</span><span class="paso__tx"><b>2 · Productes</b><span></span></span>
+          </button>
+          <button class="paso" type="button" data-pas="3" disabled>
+            <span class="paso__n">3</span><span class="paso__tx"><b>3 · Línies</b><span></span></span>
+          </button>
+          <button class="paso" type="button" data-pas="4" disabled>
+            <span class="paso__n">4</span
+            ><span class="paso__tx"><b>4 · Resum i exportació</b><span></span></span>
+          </button>
+        </nav>
+        <div id="avisos-generales"></div>
+        <div id="kpis" class="br-kpis"></div>
+        <span id="anunci-total" class="solo-lector" role="status"></span>
+
+        <section class="br-tarjeta no-imprimir" aria-labelledby="t-evento">
+          <div class="br-tarjeta__cab tarjeta__cab"><h2 id="t-evento">1 · Dades de l'esdeveniment</h2></div>
+          <div class="rejilla-campos">
+            <div class="campo">
+              <label class="etiqueta-campo" for="in-cliente">Client</label
+              ><input id="in-cliente" class="br-input" type="text" maxlength="120" autocomplete="off" />
+            </div>
+            <div class="campo">
+              <label class="etiqueta-campo" for="in-evento">Esdeveniment</label
+              ><input id="in-evento" class="br-input" type="text" maxlength="120" autocomplete="off" />
+            </div>
+            <div class="campo">
+              <label class="etiqueta-campo" for="in-fecha">Data</label
+              ><input
+                id="in-fecha"
+                class="br-input"
+                type="text"
+                maxlength="40"
+                placeholder="dd/mm/aaaa"
+                autocomplete="off"
+              />
+            </div>
+            <div class="campo">
+              <label class="etiqueta-campo" for="in-pax">Comensals (PAX)</label
+              ><input
+                id="in-pax"
+                class="br-input"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-describedby="err-pax"
+              />
+              <div id="err-pax" class="campo__error oculto" role="alert"></div>
+            </div>
+            <div class="campo">
+              <label class="etiqueta-campo" for="in-horas">Hores mà d'obra (persones × hores)</label
+              ><input
+                id="in-horas"
+                class="br-input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                aria-describedby="err-horas"
+              />
+              <div id="err-horas" class="campo__error oculto" role="alert"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="br-tarjeta no-imprimir" aria-labelledby="t-prod">
+          <div class="br-tarjeta__cab">
+            <h2 id="t-prod">2 · Afegeix productes</h2>
+            <label class="check"><input id="sw-manual" type="checkbox" /> Producte manual</label>
+            <span class="mut"
+              >Pots començar pel producte o pel proveïdor · ↑↓ → Enter · Enter de nou per afegir</span
+            >
+          </div>
+          <div class="rejilla-prod">
+            <div class="campo buscador" id="caja-prov">
+              <label class="etiqueta-campo" for="in-prov">Proveïdor</label
+              ><input
+                id="in-prov"
+                class="br-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Escriu per buscar…"
+              />
+              <ul id="lista-prov" class="desplegable oculto"></ul>
+            </div>
+            <div class="campo oculto" id="caja-preu">
+              <label class="etiqueta-campo" for="in-preu">Preu/u (€)</label
+              ><input
+                id="in-preu"
+                class="br-input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                aria-describedby="err-preu"
+              />
+              <div id="err-preu" class="campo__error oculto" role="alert"></div>
+            </div>
+            <div class="campo buscador">
+              <label class="etiqueta-campo" for="in-prod" id="lbl-prod">Producte</label
+              ><input
+                id="in-prod"
+                class="br-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Escriu el producte (o tria abans un proveïdor)"
+                aria-describedby="err-prod"
+                disabled
+              />
+              <ul id="lista-prod" class="desplegable oculto"></ul>
+              <div id="err-prod" class="campo__error oculto" role="alert"></div>
+            </div>
+            <div class="campo">
+              <label class="etiqueta-campo" for="in-cant" id="lbl-cant">Quantitat</label>
+              <div class="br-fila">
+                <input
+                  id="in-cant"
+                  class="br-input in-cant"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  aria-describedby="err-cant"
+                /><span id="lbl-um" class="mut"></span
+                ><select id="sel-unidad" class="br-select oculto" aria-label="Unitat"></select>
+              </div>
+              <div id="err-cant" class="campo__error oculto" role="alert"></div>
+            </div>
+            <div class="campo campo--check">
+              <label class="check"><input id="chk-material" type="checkbox" /> És material</label>
+            </div>
+            <div class="campo campo--check">
+              <button id="btn-add" class="br-btn br-btn--primario" type="button" disabled>
+                Afegeix la línia
+              </button>
+            </div>
+          </div>
+          <div id="info-sel" class="mut br-mt"></div>
+        </section>
+
+        <section class="br-tarjeta no-imprimir" aria-labelledby="t-lin">
+          <div class="br-tarjeta__cab">
+            <h2 id="t-lin">3 · Línies</h2>
+            <span id="n-lineas" class="mut"></span>
+          </div>
+          <div id="avisos-lineas" class="avisos-lista"></div>
+          <div id="tabla-lineas"></div>
+          <div class="br-leyenda">
+            <span>Passa el ratolí per sobre del total d'una línia per veure el càlcul.</span
+            ><span>Marca ambre a l'esquerra: línia per revisar.</span>
+          </div>
+        </section>
+
+        <section class="br-tarjeta no-imprimir" aria-labelledby="t-res">
+          <div class="br-tarjeta__cab tarjeta__cab"><h2 id="t-res">4 · Resum i exportació</h2></div>
+          <div class="resum-cols">
+            <div id="resum"></div>
+            <div>
+              <div id="cuadres"></div>
+              <div class="br-acciones br-mt">
+                <button id="btn-excel" class="br-btn br-btn--primario" type="button" disabled>
+                  Genera l'Excel intern
+                </button>
+                <button id="btn-pdf" class="br-btn br-btn--primario" type="button" disabled>
+                  Imprimeix / Desa el PDF del client
+                </button>
+              </div>
+              <div class="br-acciones br-mt">
+                <button id="btn-desar" class="br-btn br-btn--primario" type="button" disabled>Desa</button>
+                <button id="btn-copia" class="br-btn" type="button" disabled>Desa com a còpia</button>
+                <button id="btn-json" class="br-btn" type="button" disabled>
+                  Descarrega el fitxer (.json)
+                </button>
+                <button id="btn-fitxer" class="br-btn" type="button">Obre un fitxer…</button>
+                <button id="btn-historial" class="br-btn" type="button">Historial</button>
+                <button id="btn-config" class="br-btn" type="button">Configuració</button>
+              </div>
+              <div class="br-acciones br-mt acciones-aparte">
+                <button id="btn-buida" class="br-btn br-btn--peligro" type="button">Buida-ho tot</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tarjeta-tiquet" class="br-tarjeta" aria-labelledby="t-tiq">
+          <div class="br-tarjeta__cab">
+            <h2 id="t-tiq">Tiquet del client (vista prèvia)</h2>
+            <span class="mut no-imprimir">Només noms de productes i el total sense IVA.</span>
+          </div>
+          <div id="vista-tiquet"></div>
+        </section>
+      </main>
+
+      <footer class="pie-app no-imprimir">
+        Un pressupost només es desa a l'historial d'aquest navegador quan prems «Desa»: generar l'Excel o
+        imprimir no el desa. Exporta una còpia des de l'historial per guardar-ne un altre lloc. Motor RR.
+      </footer>
+    </div>
+
+    <script src="../js/brigada.js"></script>
+    <script src="../js/iconos.js"></script>
+    <script src="../js/pasos.js"></script>
+    <script src="../js/brigada-datos.js"></script>
+    <script src="../datos/tarifa.js"></script>
+    <script src="calculo-reglas.js"></script>
+    <script src="tiquet-reglas.js"></script>
+    <script src="unidades-reglas.js"></script>
+    <script src="limites-reglas.js"></script>
+    <script src="tarifa-reglas.js"></script>
+    <script src="tarifa-almacen.js"></script>
+    <script src="almacen-reglas.js"></script>
+    <script src="comprobaciones-reglas.js"></script>
+    <script src="guardado-reglas.js"></script>
+    <script src="zip-minimo.js"></script>
+    <script src="xlsx-escritura.js"></script>
+    <script src="excel-interno.js"></script>
+    <script src="xlsx-demanda.js"></script>
+    <script src="ajustes-historial.js"></script>
+    <script src="anunciar.js"></script>
+    <script src="buscador.js"></script>
+    <script src="tiquet-vista.js"></script>
+    <script src="foco.js"></script>
+    <script src="dialogos.js"></script>
+    <script src="dialogos-config.js"></script>
+    <script src="escandall.js"></script>
+  </body>
+</html>

@@ -1,0 +1,181 @@
+/* =====================================================================
+   BRIGADA WEB v2 · TOKENS
+   Paleta, tipografía, espacio, sombras y movimiento de las apps internas.
+   Se carga DESPUÉS de brigada.css: redefine sus variables, así que las
+   pantallas antiguas mejoran sin tocar su HTML.
+
+   Orden en el <head>:
+     brigada.css  →  tokens.css  →  ui.css  →  app.css
+
+   Sin red: ningún import de CSS, ninguna fuente web, ninguna imagen remota.
+   ===================================================================== */
+
+:root {
+  /* ---------- 1. Marca (verde azulado y grafito) ---------- */
+  --marca-900: #22262b;
+  --marca-800: #2c3136;
+  --marca-700: #174f4b;
+  --marca-600: #1f6f6a; /* PRIMARIO: acciones, enlaces, foco */
+  --marca-500: #2b8780;
+  --marca-300: #7fb5b0;
+  --marca-200: #bcd9d6;
+  --marca-100: #e3efee;
+  --marca-50: #f2f8f7;
+
+  /* ---------- 2. Neutros (tinta) ---------- */
+  --tinta-900: #22262b; /* titulares */
+  --tinta-800: #2c3136;
+  --tinta-700: #3a4046; /* cuerpo */
+  --tinta-500: #5c646c; /* secundario */
+  --tinta-400: #7a8188;
+  --tinta-300: #9ba1a7; /* deshabilitado */
+  --linea: #e1e4e7; /* bordes */
+  --linea-sutil: #e9ecee;
+  --fondo: #f1f3f4; /* fondo de la app */
+  --superficie: #ffffff; /* tarjetas */
+  --superficie-2: #f4f6f7; /* cabeceras de tabla, zonas tenues */
+  --blanco: #ffffff;
+
+  /* ---------- 3. Colores con significado (nunca decorativos) ---------- */
+  --resultado: #1f6f6a; /* lo que calcula la app (teal) */
+  --resultado-osc: #174f4b;
+  --resultado-cla: #e3efee;
+  --resultado-barra: #7fb5b0;
+
+  --entrada-bg: #eaf2fb; /* lo que escribe la persona (azul claro) */
+  --entrada-tx: #1d4f91;
+  --entrada-bd: #b9d0ec;
+
+  --supuesto-bg: #fff4d6; /* regla supuesta / pendiente de confirmar */
+  --supuesto-bd: #e8c766;
+  --supuesto-tx: #6b4a00;
+
+  --ok-tx: #15663f;
+  --ok-bg: #e4f2ea;
+  --ok-bd: #a8d6be;
+  --aviso-tx: #8a5a00;
+  --aviso-bg: #fdf2dc;
+  --aviso-bd: #ebc77a;
+  --error-tx: #9b2c20;
+  --error-bg: #fbe7e4;
+  --error-bd: #f0b6ae;
+  --error: #c0392b;
+  --ok: #1e7a4d;
+  --ambar: #a16b0b; /* Z-0: con texto blanco encima, #B5790C daba 3,68:1 y el minimo AA es 4,5:1. Este da 4,54:1 y es el mismo tono. */
+
+  /* ---------- 4. Acento de cada app (identidad) ----------
+     Se cambia en el <body class="app app--escandalls"> (ver ui.css).
+     Por defecto: color de marca (verde azulado). */
+  --acento: var(--marca-600);
+  --acento-osc: var(--marca-700);
+  --acento-cla: var(--marca-100);
+  --acento-tx: var(--marca-700);
+  --acento-rail: var(
+    --marca-300
+  ); /* el acento sobre el rail oscuro (icono del módulo activo): ≥ 3:1 (WCAG 1.4.11); --acento solo no llega */
+
+  /* ---------- 5. Turnos y franjas (se mantienen) ---------- */
+  --t-manana-bg: #fce7b2;
+  --t-manana-tx: #6b4a00;
+  --t-mediodia-bg: #cde8e5;
+  --t-mediodia-tx: #0a5a54;
+  --t-tarde-bg: #d6ddf5;
+  --t-tarde-tx: #253a7a;
+  --t-libre-bg: #f1f4f7;
+  --t-libre-tx: #7c8898;
+  --t-vac-bg: #e6ddf3;
+  --t-vac-tx: #4b2d7a;
+
+  /* ---------- 7. Tipografía ----------
+     Solo fuentes que ya están en el PC. Segoe UI Variable es
+     la de Windows 11; Aptos viene con Office 365. Cero descargas. */
+  --fuente: 'Segoe UI Variable Text', 'Aptos', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --fuente-titulo: 'Segoe UI Variable Display', 'Aptos Display', 'Segoe UI Semibold', var(--fuente);
+  --mono: 'Cascadia Mono', Consolas, 'SF Mono', monospace;
+
+  --fs-xs: 0.75rem; /* 12 · etiquetas, notas */
+  --fs-sm: 0.8125rem; /* 13 · tablas, botones */
+  --fs-md: 0.9375rem; /* 15 · cuerpo */
+  --fs-lg: 1.0625rem; /* 17 · título de tarjeta */
+  --fs-xl: 1.3125rem; /* 21 · título de página */
+  --fs-2xl: 1.625rem; /* 26 */
+  --fs-kpi: 1.875rem; /* 30 · cifras grandes */
+
+  --peso-normal: 400;
+  --peso-medio: 600;
+  --peso-fuerte: 700;
+  --tracking-etiqueta: 0.06em;
+
+  /* ---------- 8. Espacio (escala de 4) ---------- */
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 12px;
+  --e4: 16px;
+  --e5: 24px;
+  --e6: 32px;
+  --e7: 48px;
+  --e8: 64px;
+
+  /* ---------- 9. Formas y profundidad ---------- */
+  --radio-sm: 6px;
+  --radio: 10px;
+  --radio-lg: 14px;
+  --radio-pill: 999px;
+
+  --sombra-0: none;
+  --sombra-1: 0 1px 2px rgba(15, 24, 38, 0.06);
+  --sombra-2: 0 1px 2px rgba(15, 24, 38, 0.06), 0 4px 12px rgba(15, 24, 38, 0.07);
+  --sombra-3: 0 8px 28px rgba(15, 24, 38, 0.14);
+  --foco-error: 0 0 0 3px rgba(192, 57, 43, 0.28);
+
+  /* ---------- 10. Medidas de la carcasa ---------- */
+  --rail-ancho: 244px;
+  --rail-ancho-min: 68px;
+  --cab-alto: 60px;
+  --ancho-max: 1320px;
+  --ancho-lectura: 72ch;
+
+  /* ---------- 11. Movimiento (corto o nada) ---------- */
+  --t-rapido: 110ms;
+  --t-normal: 180ms;
+  --curva: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* ---------- 12. Capas ---------- */
+  --z-rail: 20;
+  --z-cab: 30;
+  --z-menu: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+
+  /* =====================================================================
+     13. Puente con Brigada v1 · los nombres antiguos siguen funcionando.
+     No uses estos en código nuevo.
+     ===================================================================== */
+  --grafito: var(--tinta-900);
+  --gris-600: var(--tinta-500);
+  --gris-400: var(--tinta-300);
+  --gris-200: var(--linea);
+  --gris-100: var(--linea-sutil);
+  --gris-75: var(--linea-sutil);
+  --gris-50: var(--superficie-2);
+  --texto-sobre-oscuro: #aeb4bb;
+  --teal: var(--resultado);
+  --teal-osc: var(--resultado-osc);
+  --teal-claro: var(--resultado-cla);
+  --teal-barra: var(--resultado-barra);
+  --alerta-bg: var(--error-bg);
+  --alerta-tx: var(--error-tx);
+  --alerta-bd: var(--error-bd);
+  --rojo: var(--error);
+  --sombra: var(--sombra-1);
+  --radio-v1: 6px;
+}
+
+/* Acento de la app · se pone en el <body> */
+.app--escandalls {
+  --acento: #1f6f6a;
+  --acento-osc: #174f4b;
+  --acento-cla: #e3efee;
+  --acento-tx: #174f4b;
+  --acento-rail: #7fb5b0;
+}

@@ -1,0 +1,828 @@
+/* =====================================================================
+   BRIGADA WEB · v1.1
+   Sistema visual de las apps internas. Misma paleta y lógica que
+   Brigada para Excel: se distingue siempre qué se escribe (azul),
+   qué se calcula (grafito) y qué es resultado (teal).
+   Sin recursos externos: fuentes del sistema, sin imágenes remotas.
+   ===================================================================== */
+
+/* ---------- 1. Tokens ---------- */
+:root {
+  /* Neutros */
+  --grafito: #22262b;
+  --gris-600: #5c646c;
+  --gris-400: #8a9096;
+  --gris-200: #e1e4e7;
+  --gris-100: #e9ecee;
+  --gris-75: #eef0f2;
+  --gris-50: #f4f6f7;
+  --blanco: #ffffff;
+  --texto-sobre-oscuro: #aeb4bb;
+
+  /* Resultado */
+  --teal: #1f6f6a;
+  --teal-osc: #174f4b;
+  --teal-claro: #e3efee;
+  --teal-barra: #7fb5b0;
+
+  /* Entrada (lo que escribe el usuario) */
+  --entrada-bg: #eaf2fb;
+  --entrada-tx: #1d4f91;
+  --entrada-bd: #b9d0ec;
+
+  /* Supuesto / alérgeno */
+  --supuesto-bg: #fff4d6;
+  --supuesto-bd: #e8c766;
+  --supuesto-tx: #6b4a00;
+
+  /* Estados */
+  --ok: #2e7d4f;
+  --ambar: #b07a12;
+  --rojo: #c0392b;
+  --alerta-bg: #fbe4e1;
+  --alerta-tx: #9b2c20;
+  --alerta-bd: #f0b6ae;
+
+  /* Turnos */
+  --t-manana-bg: #fce7b2;
+  --t-manana-tx: #6b4a00;
+  --t-mediodia-bg: #cde8e5;
+  --t-mediodia-tx: #174f4b;
+  --t-tarde-bg: #d6ddf5;
+  --t-tarde-tx: #253a7a;
+  --t-libre-bg: #f4f5f6;
+  --t-libre-tx: #8a9096;
+  --t-vac-bg: #e6ddf3;
+  --t-vac-tx: #4b2d7a;
+
+  /* Tipografía (sin descargas: Aptos viene con Office 365) */
+  --fuente: 'Aptos', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Mono', Consolas, 'SF Mono', monospace;
+  --fs-xs: 0.75rem; /* 12 */
+  --fs-sm: 0.8125rem; /* 13 */
+  --fs-md: 0.9375rem; /* 15 cuerpo */
+  --fs-lg: 1.125rem; /* 18 */
+  --fs-xl: 1.5rem; /* 24 */
+  --fs-kpi: 1.75rem; /* 28 */
+
+  /* Espaciado (escala de 4) */
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 12px;
+  --e4: 16px;
+  --e5: 24px;
+  --e6: 32px;
+  --e7: 48px;
+
+  --radio: 6px;
+  --radio-sm: 4px;
+  --sombra: 0 1px 2px rgba(34, 38, 43, 0.06), 0 1px 3px rgba(34, 38, 43, 0.08);
+  --ancho-max: 1280px;
+}
+
+/* ---------- 2. Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  color: var(--grafito);
+  background: var(--gris-50);
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 var(--e3);
+  line-height: 1.2;
+  font-weight: 700;
+}
+h2 {
+  font-size: var(--fs-lg);
+}
+h3 {
+  font-size: var(--fs-md);
+}
+p {
+  margin: 0 0 var(--e3);
+}
+a {
+  color: var(--teal);
+}
+a:hover {
+  color: var(--teal-osc);
+}
+:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+} /* copia v1: ui.css (que carga después) la sustituye por la azul */
+.num,
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.centro {
+  text-align: center;
+}
+.mut {
+  color: var(--gris-600);
+}
+.oculto {
+  display: none !important;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---------- 3. Estructura ---------- */
+.br-banda {
+  background: var(--grafito);
+  color: var(--blanco);
+  display: flex;
+  align-items: center;
+  gap: var(--e4);
+  padding: var(--e3) var(--e5);
+  min-height: 56px;
+}
+.br-banda__titulo {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  margin: 0;
+}
+.br-banda__sub {
+  margin-left: auto;
+  color: var(--texto-sobre-oscuro);
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+.br-banda__volver {
+  color: var(--texto-sobre-oscuro);
+  text-decoration: none;
+  font-size: var(--fs-sm);
+}
+.br-banda__volver:hover {
+  color: var(--blanco);
+}
+
+.br-main {
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: var(--e5);
+}
+.br-pie {
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: var(--e4) var(--e5) var(--e6);
+  color: var(--gris-600);
+  font-size: var(--fs-xs);
+}
+
+.br-tarjeta {
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+  border-radius: var(--radio);
+  padding: var(--e5);
+  margin-bottom: var(--e5);
+}
+.br-tarjeta__cab {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  margin-bottom: var(--e4);
+  flex-wrap: wrap;
+}
+.br-tarjeta__cab h2 {
+  margin: 0;
+}
+.br-tarjeta__cab .br-acciones {
+  margin-left: auto;
+}
+
+.br-rejilla {
+  display: grid;
+  gap: var(--e4);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.br-fila {
+  display: flex;
+  gap: var(--e3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.br-acciones {
+  display: flex;
+  gap: var(--e2);
+  flex-wrap: wrap;
+}
+
+/* ---------- 4. KPIs (máx. 4) ---------- */
+.br-kpis {
+  display: grid;
+  gap: var(--e4);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin-bottom: var(--e5);
+}
+.br-kpi {
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+  border-top: 4px solid var(--teal);
+  border-radius: var(--radio);
+  padding: var(--e3) var(--e4);
+}
+.br-kpi__etiqueta {
+  font-size: var(--fs-xs);
+  color: var(--gris-600);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.br-kpi__valor {
+  font-size: var(--fs-kpi);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.br-kpi__nota {
+  font-size: var(--fs-xs);
+  color: var(--gris-600);
+}
+.br-kpi--alerta {
+  border-top-color: var(--rojo);
+}
+.br-kpi--alerta .br-kpi__valor {
+  color: var(--rojo);
+}
+
+/* ---------- 5. Botones ---------- */
+.br-btn {
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e2) var(--e4);
+  min-height: 36px;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--gris-200);
+  background: var(--blanco);
+  color: var(--grafito);
+  cursor: pointer;
+}
+.br-btn:hover {
+  background: var(--gris-50);
+}
+.br-btn--primario {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--blanco);
+}
+.br-btn--primario:hover {
+  background: var(--teal-osc);
+}
+.br-btn--peligro {
+  color: var(--rojo);
+  border-color: var(--alerta-bd);
+}
+.br-btn--peligro:hover {
+  background: var(--alerta-bg);
+}
+.br-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- 6. Formularios (azul = lo escribe el usuario) ---------- */
+.br-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+}
+.br-campo label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--gris-600);
+}
+.br-campo__ayuda {
+  font-size: var(--fs-xs);
+  color: var(--gris-600);
+}
+.br-campo__error {
+  font-size: var(--fs-xs);
+  color: var(--alerta-tx);
+}
+.br-input,
+.br-select,
+.br-textarea {
+  font: inherit;
+  font-size: var(--fs-md);
+  padding: var(--e2) var(--e3);
+  min-height: 36px;
+  background: var(--entrada-bg);
+  color: var(--entrada-tx);
+  border: 1px solid var(--entrada-bd);
+  border-radius: var(--radio-sm);
+}
+.br-input:focus,
+.br-select:focus,
+.br-textarea:focus {
+  border-color: var(--teal);
+}
+.br-input[aria-invalid='true'] {
+  background: var(--alerta-bg);
+  color: var(--alerta-tx);
+  border-color: var(--alerta-bd);
+}
+.br-input--supuesto {
+  background: var(--supuesto-bg);
+  border-color: var(--supuesto-bd);
+}
+.br-buscar {
+  min-width: 240px;
+}
+
+/* Zona para soltar archivos */
+.br-drop {
+  border: 2px dashed var(--entrada-bd);
+  background: var(--entrada-bg);
+  color: var(--entrada-tx);
+  border-radius: var(--radio);
+  padding: var(--e6) var(--e5);
+  text-align: center;
+  cursor: pointer;
+}
+.br-drop--activa {
+  border-color: var(--teal);
+  background: var(--teal-claro);
+  color: var(--teal-osc);
+}
+.br-drop strong {
+  display: block;
+  font-size: var(--fs-lg);
+  margin-bottom: var(--e1);
+}
+
+/* ---------- 7. Tablas (sin bordes verticales) ---------- */
+.br-tabla-wrap {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--gris-200);
+  border-radius: var(--radio);
+  background: var(--blanco);
+}
+.br-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.br-tabla th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--gris-100);
+  color: var(--grafito);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-align: left;
+  padding: var(--e2) var(--e3);
+  border-bottom: 2px solid var(--grafito);
+  white-space: nowrap;
+}
+.br-tabla th[aria-sort] {
+  cursor: pointer;
+  user-select: none;
+}
+.br-tabla th[aria-sort='ascending']::after {
+  content: ' ▲';
+  font-size: 9px;
+}
+.br-tabla th[aria-sort='descending']::after {
+  content: ' ▼';
+  font-size: 9px;
+}
+.br-tabla td {
+  padding: var(--e2) var(--e3);
+  border-bottom: 1px solid var(--gris-75);
+  vertical-align: middle;
+}
+.br-tabla tbody tr:hover td {
+  background: var(--gris-50);
+}
+.br-tabla .br-seccion td {
+  background: var(--gris-50);
+  color: var(--gris-600);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.br-tabla .br-subtotal td {
+  background: var(--teal-claro);
+  color: var(--teal-osc);
+  font-weight: 700;
+}
+.br-tabla .br-total td {
+  background: var(--teal);
+  color: var(--blanco);
+  font-weight: 700;
+  border-bottom: 0;
+}
+.br-tabla td.br-celda-entrada {
+  background: var(--entrada-bg);
+  color: var(--entrada-tx);
+}
+.br-tabla td.br-celda-alerta {
+  background: var(--alerta-bg);
+  color: var(--alerta-tx);
+  font-weight: 700;
+}
+.br-tabla td.br-celda-enlace {
+  color: var(--teal);
+}
+.br-leyenda {
+  font-size: var(--fs-xs);
+  color: var(--gris-600);
+  margin-top: var(--e2);
+  display: flex;
+  gap: var(--e4);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.br-leyenda i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  vertical-align: -2px;
+  margin-right: var(--e1);
+}
+.ley-entrada {
+  background: var(--entrada-bg);
+  border: 1px solid var(--entrada-bd);
+}
+.ley-alerta {
+  background: var(--alerta-bg);
+  border: 1px solid var(--alerta-bd);
+}
+.ley-total {
+  background: var(--teal);
+}
+.ley-supuesto {
+  background: var(--supuesto-bg);
+  border: 1px solid var(--supuesto-bd);
+}
+/* Utilidades de espaciado (la CSP prohíbe style="" en línea) */
+.br-mt {
+  margin-top: var(--e3);
+}
+.br-mb {
+  margin-bottom: var(--e3);
+}
+
+/* ---------- 8. Chips de estado, turnos y alérgenos ---------- */
+.br-chip {
+  display: inline-block;
+  padding: 2px var(--e2);
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.br-chip--ok {
+  background: var(--ok);
+  color: var(--blanco);
+}
+.br-chip--vigilar {
+  background: var(--ambar);
+  color: var(--blanco);
+}
+.br-chip--revisar {
+  background: var(--rojo);
+  color: var(--blanco);
+}
+.br-chip--activo {
+  background: var(--teal-claro);
+  color: var(--teal-osc);
+}
+.br-chip--neutro {
+  background: var(--gris-100);
+  color: var(--gris-600);
+}
+.br-chip--alergeno {
+  background: var(--supuesto-bg);
+  color: var(--supuesto-tx);
+  border: 1px solid var(--supuesto-bd);
+  border-radius: var(--radio-sm);
+}
+.br-turno {
+  display: inline-block;
+  min-width: 64px;
+  text-align: center;
+  padding: 2px var(--e2);
+  border-radius: var(--radio-sm);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.br-turno--m {
+  background: var(--t-manana-bg);
+  color: var(--t-manana-tx);
+}
+.br-turno--d {
+  background: var(--t-mediodia-bg);
+  color: var(--t-mediodia-tx);
+}
+.br-turno--t {
+  background: var(--t-tarde-bg);
+  color: var(--t-tarde-tx);
+}
+.br-turno--libre {
+  background: var(--t-libre-bg);
+  color: var(--t-libre-tx);
+}
+.br-turno--vac {
+  background: var(--t-vac-bg);
+  color: var(--t-vac-tx);
+}
+.br-turno--baja {
+  background: var(--alerta-bg);
+  color: var(--alerta-tx);
+}
+
+/* Barra de progreso / ratio */
+.br-barra {
+  position: relative;
+  height: 8px;
+  background: var(--gris-75);
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 80px;
+}
+.br-barra > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--teal-barra);
+}
+
+/* ---------- 9. Avisos ---------- */
+.br-aviso {
+  padding: var(--e3) var(--e4);
+  border-radius: var(--radio);
+  border: 1px solid;
+  margin-bottom: var(--e4);
+  font-size: var(--fs-sm);
+}
+.br-aviso--info {
+  background: var(--entrada-bg);
+  border-color: var(--entrada-bd);
+  color: var(--entrada-tx);
+}
+.br-aviso--ok {
+  background: var(--teal-claro);
+  border-color: var(--teal-barra);
+  color: var(--teal-osc);
+}
+.br-aviso--alerta {
+  background: var(--alerta-bg);
+  border-color: var(--alerta-bd);
+  color: var(--alerta-tx);
+}
+.br-aviso--supuesto {
+  background: var(--supuesto-bg);
+  border-color: var(--supuesto-bd);
+  color: var(--supuesto-tx);
+}
+
+.br-toasts {
+  position: fixed;
+  right: var(--e4);
+  bottom: var(--e4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  z-index: 50;
+}
+.br-toast {
+  background: var(--grafito);
+  color: var(--blanco);
+  padding: var(--e3) var(--e4);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  font-size: var(--fs-sm);
+  max-width: 360px;
+}
+.br-toast--alerta {
+  background: var(--rojo);
+}
+
+/* Estado vacío */
+.br-vacio {
+  text-align: center;
+  color: var(--gris-600);
+  padding: var(--e7) var(--e4);
+}
+.br-vacio strong {
+  display: block;
+  color: var(--grafito);
+  font-size: var(--fs-lg);
+  margin-bottom: var(--e2);
+}
+
+/* ---------- 10. Pestañas ---------- */
+.br-tabs {
+  display: flex;
+  gap: var(--e1);
+  border-bottom: 1px solid var(--gris-200);
+  margin-bottom: var(--e4);
+}
+.br-tab {
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: var(--e2) var(--e4);
+  color: var(--gris-600);
+  cursor: pointer;
+}
+.br-tab[aria-selected='true'] {
+  color: var(--grafito);
+  border-bottom-color: var(--teal);
+}
+
+/* ---------- 11. Hub (index): tarjetas de módulo ---------- */
+.br-modulo {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+  border-left: 4px solid var(--teal);
+  border-radius: var(--radio);
+  padding: var(--e4);
+}
+.br-modulo:hover {
+  border-color: var(--teal);
+  box-shadow: var(--sombra);
+}
+.br-modulo h3 {
+  margin-bottom: var(--e1);
+}
+.br-modulo p {
+  margin: 0;
+  color: var(--gris-600);
+  font-size: var(--fs-sm);
+}
+.br-modulo--producto {
+  border-left-color: var(--ambar);
+}
+.br-modulo--maestros {
+  border-left-color: var(--gris-600);
+}
+
+/* ---------- 12. Impresión ---------- */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body {
+    background: var(--blanco);
+    font-size: 11pt;
+  }
+  .br-banda {
+    background: var(--blanco);
+    color: var(--grafito);
+    border-bottom: 2px solid var(--grafito);
+    padding: 0 0 6pt;
+  }
+  .br-banda__sub {
+    color: var(--gris-600);
+  }
+  .no-imprimir,
+  .br-acciones,
+  .br-drop,
+  .br-toasts,
+  .br-banda__volver,
+  .br-tabs {
+    display: none !important;
+  }
+  .br-main {
+    padding: 0;
+    max-width: none;
+  }
+  .br-tarjeta {
+    border: 0;
+    padding: 0;
+  }
+  .br-tabla-wrap {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+  }
+  .br-tabla th {
+    position: static;
+  }
+  .br-tabla tr {
+    break-inside: avoid;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* ---------- 13. Funcionalidad: trazas, incidencias, cuadres (v1.1) ---------- */
+.br-celda-traza {
+  cursor: help;
+  text-decoration: underline dotted var(--gris-400);
+  text-underline-offset: 3px;
+}
+.br-tabla tr.br-fila-incidencia td:first-child {
+  box-shadow: inset 4px 0 0 var(--ambar);
+}
+.br-cuadres {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+}
+.br-cuadre {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e2) var(--e3);
+  border-radius: var(--radio-sm);
+  font-size: var(--fs-sm);
+  border: 1px solid var(--gris-200);
+  background: var(--blanco);
+}
+.br-cuadre__icono {
+  font-weight: 700;
+  width: 18px;
+  text-align: center;
+}
+.br-cuadre--ok .br-cuadre__icono {
+  color: var(--ok);
+}
+.br-cuadre--ko {
+  background: var(--alerta-bg);
+  border-color: var(--alerta-bd);
+  color: var(--alerta-tx);
+}
+.br-cuadre__dif {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.br-incidencias summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: var(--e2) 0;
+}
+.br-gravedad {
+  display: inline-block;
+  min-width: 64px;
+  text-align: center;
+  padding: 1px var(--e2);
+  border-radius: var(--radio-sm);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.br-gravedad--bloquea {
+  background: var(--rojo);
+  color: var(--blanco);
+}
+.br-gravedad--revisar {
+  background: var(--ambar);
+  color: var(--blanco);
+}
+.br-gravedad--info {
+  background: var(--gris-100);
+  color: var(--gris-600);
+}
+.br-pruebas .ok {
+  color: var(--ok);
+  font-weight: 700;
+}
+.br-pruebas .ko {
+  color: var(--rojo);
+  font-weight: 700;
+}

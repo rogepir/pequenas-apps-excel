@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Racions Menjador · Inici</title>
+    <link rel="stylesheet" href="css/brigada.css" />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/ui.css" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body class="app app--racions">
+    <a class="saltar" href="#contenido">Salta al contingut</a>
+    <aside class="rail">
+      <div class="rail__marca">
+        <div class="rail__app"><b>Racions Menjador</b><span>Centro Demo</span></div>
+      </div>
+      <nav class="rail__nav" aria-label="Eines">
+        <div class="rail__grupo">Treball</div>
+        <a class="rail__item" href="index.html" aria-current="page"
+          ><span data-ico="casa"></span><span>Portada</span></a
+        >
+        <a class="rail__item" href="modulos/cartel.html"
+          ><span data-ico="documento"></span><span>Cartell de racions</span></a
+        >
+        <div class="rail__grupo">Consulta</div>
+        <a class="rail__item" href="modulos/gramatges.html"
+          ><span data-ico="balanza"></span><span>Gramatges</span></a
+        >
+        <a class="rail__item" href="pruebas/pruebas.html"><span data-ico="ok"></span><span>Proves</span></a>
+      </nav>
+      <div class="rail__pie">
+        <div class="rail__sinred">
+          <span data-ico="sinRed" data-ico-clase="ico ico--sm"></span><span>Sense connexió</span>
+        </div>
+        <div class="rail__firma">
+          <img class="firma-marca" src="img/firma-rr.svg" alt="" /><span>MOTOR RR</span>
+        </div>
+        <span>Brigada Web v2 · 2026</span>
+      </div>
+    </aside>
+
+    <div class="lienzo">
+      <header class="cab">
+        <div class="cab__titulo">
+          <div class="cab__migas"><span>Racions Menjador</span></div>
+          <h1>Portada</h1>
+        </div>
+        <div class="cab__acciones">
+          <span class="chip chip--neutro chip--punto">Dades només en aquest PC</span>
+        </div>
+      </header>
+
+      <main class="contenido" id="contenido">
+        <div class="portada-cab">
+          <div>
+            <h2 id="salutacio">Bon dia</h2>
+            <p id="fecha-llarga"></p>
+          </div>
+        </div>
+
+        <div class="cifras" id="cifres" aria-live="polite"></div>
+
+        <h2 class="seccion__titulo">Eines</h2>
+        <div class="rejilla">
+          <a class="modulo" href="modulos/cartel.html">
+            <span class="modulo__ico" data-ico="documento" data-ico-clase="ico ico--lg"></span>
+            <h3>Cartell de racions</h3>
+            <p>
+              Escriu els plats del dia (o carrega la rotació), tria les racions i imprimeix el cartell A4.
+            </p>
+            <span class="modulo__pie"
+              >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+            ></span>
+          </a>
+          <a class="modulo" href="modulos/gramatges.html">
+            <span class="modulo__ico" data-ico="balanza" data-ico-clase="ico ico--lg"></span>
+            <h3>Gramatges</h3>
+            <p>Taules de consulta: gramatges genèrics i gramatges calculats.</p>
+            <span class="modulo__pie"
+              >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+            ></span>
+          </a>
+        </div>
+
+        <details class="br-otras">
+          <summary>Altres eines</summary>
+          <div class="rejilla">
+            <a class="modulo" href="pruebas/pruebas.html">
+              <span class="modulo__ico" data-ico="ok" data-ico-clase="ico ico--lg"></span>
+              <h3>Proves de les regles</h3>
+              <p>Casos de prova automàtics. Han de sortir tots en verd.</p>
+              <span class="modulo__pie"
+                >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+              ></span>
+            </a>
+          </div>
+        </details>
+      </main>
+
+      <footer class="pie-app">
+        Tot s'executa en aquest ordinador: no s'envia res a Internet. Consulta docs/ per a instruccions i
+        limitacions.
+      </footer>
+    </div>
+
+    <script src="js/brigada.js"></script>
+    <script src="js/iconos.js"></script>
+    <script src="modulos/rotacio-reglas.js"></script>
+    <script src="js/inicio.js"></script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+/* Gráficos de Kit.graficos: los colores están aquí para poder cambiarlos sin tocar el código. */
+.grafico {
+  margin: 14px 0;
+}
+.grafico h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.grafico-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.grafico-svg .eje {
+  stroke: var(--gris-200);
+  stroke-width: 1;
+}
+.grafico-svg .marca {
+  fill: var(--gris);
+  font-size: 11px;
+}
+.grafico-svg .barra {
+  fill: var(--teal);
+}
+.grafico-svg .barra.resaltada {
+  fill: var(--ambar);
+}
+
+/* Texto que solo leen los lectores de pantalla (por ejemplo el título de una tabla). */
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

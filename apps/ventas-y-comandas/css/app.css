@@ -1,0 +1,768 @@
+/* Motor RR · ampliación de Brigada Web (solo esta app): formularios, diálogos, comanda de cocina, gráficos e impresión. */
+
+.campo {
+  position: relative;
+}
+.campo .br-input,
+.campo .br-select {
+  width: 100%;
+}
+.etiqueta-campo {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--tinta-500);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: 36px;
+  cursor: pointer;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+}
+.tarea-pre {
+  white-space: pre-line;
+}
+.avisos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  margin-bottom: var(--e3);
+}
+.avisos-lista .br-aviso {
+  margin: 0;
+}
+.avisos-lista:empty {
+  height: 0;
+  margin: 0;
+} /* MR-02 · vacía no ocupa sitio, pero sigue en el árbol: una región viva en display:none no anuncia lo que aparece luego */
+.barra-modulo {
+  display: flex;
+  gap: var(--e2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--e4);
+}
+.barra-modulo .espacio {
+  flex: 1;
+}
+.centro-carga {
+  max-width: 760px;
+  margin: var(--e5) auto;
+}
+.controles-previos {
+  display: flex;
+  gap: var(--e4);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  background: var(--blanco);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  padding: var(--e4);
+  margin-bottom: var(--e4);
+}
+.menu-opciones {
+  position: relative;
+  display: inline-block;
+}
+.menu-opciones__lista {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  min-width: 280px;
+  background: var(--blanco);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-sm);
+  box-shadow: var(--sombra-1);
+  padding: var(--e1) 0;
+}
+.menu-opciones__lista button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--e2) var(--e4);
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.menu-opciones__lista button:hover {
+  background: var(--resultado-cla);
+}
+.texto-aviso {
+  color: var(--supuesto-tx);
+}
+.acciones-linea {
+  display: flex;
+  gap: var(--e1);
+  justify-content: flex-end;
+}
+.acciones-linea .br-btn {
+  padding: 2px var(--e2);
+  min-height: 28px;
+  font-size: var(--fs-xs);
+}
+
+/* Celdas de entrada del full anual (azul = lo que se escribe; son las 4 celdas amarillas del Excel) */
+.br-tabla td.celda-entrada {
+  background: var(--entrada-bg);
+  color: var(--entrada-tx);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Diálogos */
+.dialogo {
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  padding: 0;
+  width: min(640px, 94vw);
+  color: var(--tinta-900);
+  background: var(--blanco);
+  box-shadow: var(--sombra-1);
+}
+.dialogo__cab {
+  margin: 0;
+  padding: var(--e4) var(--e5);
+  background: var(--tinta-900);
+  color: var(--blanco);
+  font-size: var(--fs-lg);
+}
+.dialogo__cuerpo {
+  padding: var(--e5);
+  max-height: 70vh;
+  overflow: auto;
+}
+.dialogo__pie {
+  display: flex;
+  gap: var(--e2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding: var(--e3) var(--e5) var(--e4);
+  border-top: 1px solid var(--linea);
+}
+.dialogo__prod {
+  font-weight: 700;
+  margin-bottom: var(--e1);
+}
+.dialogo .campo {
+  margin-bottom: var(--e3);
+}
+.editor-lista {
+  margin-top: var(--e4);
+}
+.editor-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e2) 0;
+  border-bottom: 1px solid var(--linea);
+}
+.editor-fila__nom {
+  flex: 1;
+  word-break: break-word;
+}
+.editor-sug {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+  margin-bottom: var(--e3);
+}
+.editor-sug p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Comanda en pantalla: una tarjeta por franja horaria */
+.franja {
+  margin-bottom: var(--e4);
+}
+.franja__cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--tinta-900);
+  color: var(--blanco);
+  padding: var(--e3) var(--e4);
+  border-radius: var(--radio) var(--radio) 0 0;
+  font-weight: 700;
+}
+.franja--desconocida .franja__cab {
+  background: var(--ambar);
+}
+.plato {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e4);
+  padding: var(--e3) var(--e4);
+  border: 1px solid var(--linea);
+  border-top: 0;
+  background: var(--blanco);
+}
+.plato:last-child {
+  border-radius: 0 0 var(--radio) var(--radio);
+}
+.plato__nombre {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.plato__notas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+  margin-top: var(--e2);
+}
+.plato__contador {
+  display: flex;
+  align-items: center;
+  gap: var(--e1);
+}
+.plato__contador .num {
+  min-width: 52px;
+  text-align: center;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+.plato__contador .br-btn {
+  min-width: 38px;
+}
+.plato--cero .num {
+  color: var(--tinta-500);
+}
+
+/* Gráficos SVG */
+.grafico {
+  background: var(--blanco);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  padding: var(--e4);
+  margin-bottom: var(--e4);
+}
+.grafico h3 {
+  margin-bottom: var(--e2);
+}
+.grafico-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .plato {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Portada: herramientas secundarias plegadas al pie. El borde, el relleno y el aspecto del título ya los pone ui.css; aquí solo el margen, que es más corto (24 px en vez de 32). */
+.br-otras {
+  margin-top: var(--e5);
+}
+.br-otras[open] > summary {
+  margin-bottom: var(--e3);
+}
+
+/* ---------- Hojas A4 de «Menús menjador»: cocina, comedor y bistec ----------
+   COLORES A PELO A PROPÓSITO (14 literales, líneas siguientes hasta .com-extra): es papel. Blanco puro, negro puro y una escala de
+   grises fija para que la hoja salga igual en cualquier impresora y en cualquier tema; no deben seguir la paleta de pantalla.
+   Todos los grises de texto llegan a 7:1 o más sobre blanco; los de línea (#999, #ddd, #ccc) son filetes, no texto. */
+.hoja {
+  width: 210mm;
+  height: 297mm;
+  padding: 9mm;
+  box-sizing: border-box;
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.hoja__cab {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6mm;
+  border-bottom: 0.5mm solid #000;
+  padding-bottom: 2mm;
+  margin-bottom: 3mm;
+  font-weight: 700;
+  font-size: 13pt;
+}
+.hoja__cuerpo {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  column-fill: auto;
+  column-gap: 7mm;
+}
+.hoja__pie {
+  flex: none;
+  font-size: 7pt;
+  color: #595959;
+  margin-top: 2mm;
+}
+.hoja__vacio {
+  font-size: 1em;
+  color: #555;
+  padding: 4mm 0;
+}
+.cuina-franja {
+  margin-bottom: 0.5em;
+}
+.cuina-franja__cab,
+.cuina-tipus {
+  break-after: avoid;
+}
+.cuina-franja__cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #000;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8em;
+  padding: 0.15em 0.45em;
+  margin-bottom: 0.15em;
+}
+.cuina-tipus {
+  font-weight: 700;
+  font-size: 0.6em;
+  color: #444;
+  letter-spacing: 0.06em;
+  border-bottom: 0.2mm solid #999;
+  margin: 0.45em 0 0.1em;
+}
+.cuina-plat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.12em 0;
+  border-bottom: 0.2mm solid #ddd;
+  break-inside: avoid;
+}
+.cuina-plat__nombre {
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+/* X-01 · Las observaciones y los alérgenos de la hoja de cocina NO bajan de 7 pt, pase lo que pase con la letra del cuerpo. Antes eran .55em
+   y con el cuerpo a 9 pt salían a 4,95 pt. Si con este suelo ya no cabe en un A4, el ajuste (fulls-vista.js) lo mide y avisa de que no cabe. */
+.cuina-plat__obs {
+  font-weight: 700;
+  font-size: max(0.55em, 7pt);
+  margin-left: 1em;
+}
+.cuina-plat__numero {
+  flex: none;
+  background: #000;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.15em;
+  min-width: 2.2em;
+  text-align: center;
+  padding: 0.05em 0.3em;
+}
+.com-fila {
+  display: block;
+  padding: 0.1em 0;
+  border-bottom: 0.2mm solid #ccc;
+  line-height: 1.12;
+  break-inside: avoid;
+}
+.com-nom {
+  font-weight: 700;
+  margin-right: 0.6em;
+}
+.com-plat {
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  margin-right: 0.7em;
+}
+.com-extra {
+  display: block;
+  font-size: 0.85em;
+  color: #333;
+}
+.cols-1 .com-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 3fr) minmax(0, 3fr);
+  gap: 0 0.5em;
+  padding: 0.13em 0;
+}
+.cols-1 .com-fila--bistec {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+}
+.cols-1 .com-nom,
+.cols-1 .com-plat {
+  margin-right: 0;
+}
+.cols-1 .com-extra {
+  grid-column: 1 / -1;
+}
+
+/* Vista previa de impresión: las hojas tal como saldrán en papel */
+.vista-previa {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--tinta-500);
+  overflow: auto;
+}
+.vp-cab {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e3) var(--e5);
+  background: var(--tinta-900);
+  color: var(--blanco);
+}
+.vp-cab .espacio {
+  flex: 1;
+}
+.vp-cab label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+}
+.vp-aviso {
+  margin: var(--e4) auto 0;
+  max-width: 210mm;
+}
+.hojas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e5);
+  padding: var(--e5);
+}
+.hoja-envoltura {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e2);
+}
+.hoja-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3);
+  background: var(--blanco);
+  border-radius: var(--radio-sm);
+  padding: var(--e2) var(--e4);
+  font-size: var(--fs-sm);
+}
+.hoja-barra label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  font-weight: 700;
+}
+.hoja-barra .texto-aviso {
+  font-weight: 700;
+}
+.hoja-paginas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  box-shadow: var(--sombra-3);
+}
+.hoja-envoltura--fuera .hoja-paginas {
+  opacity: 0.35;
+}
+
+/* M.2 · El margen 0 es SOLO de la página de «Menús menjador» (las hojas A4 de la comanda; página con nombre, puesta en el body
+   para que no se cuele una hoja en blanco delante). Antes era un @page global y todas las demás
+   pantallas (ventas, esmorzar, historial, pruebas) salían impresas hasta el borde del papel; ahora usan el margen de ui.css (12 mm). */
+@page hoja {
+  size: A4 portrait;
+  margin: 0;
+}
+.pagina-comanda {
+  page: hoja;
+}
+
+@media print {
+  html,
+  body {
+    background: var(--blanco);
+  }
+  .pagina-comanda .rail,
+  .pagina-comanda .cab,
+  .pagina-comanda .pie-app,
+  .pagina-comanda .contenido {
+    display: none !important;
+  }
+  .pagina-comanda .lienzo {
+    display: block;
+  }
+  .vista-previa {
+    position: static;
+    background: var(--blanco);
+    overflow: visible;
+  }
+  .vp-cab,
+  .vp-aviso,
+  .hoja-barra {
+    display: none !important;
+  }
+  .hojas {
+    display: block;
+    padding: 0;
+  }
+  .hoja-escala {
+    width: auto !important;
+    height: auto !important;
+  }
+  .hoja-escala > .hoja {
+    transform: none !important;
+  }
+  .hoja-envoltura {
+    display: block;
+  }
+  .hoja-envoltura--fuera {
+    display: none !important;
+  }
+  .hoja-paginas {
+    display: block;
+    box-shadow: none;
+  }
+  .hoja {
+    break-after: page;
+    page-break-after: always;
+  }
+  .hoja-envoltura:last-child .hoja:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
+/* Comanda en pantalla: cabecera de cada tipo de plato dentro de la franja */
+.franja__tipus {
+  padding: var(--e1) var(--e4);
+  background: var(--linea-sutil);
+  color: var(--tinta-500);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid var(--linea);
+  border-top: 0;
+}
+.tipus-sel {
+  min-height: 28px;
+  padding: 0 var(--e2);
+  font-size: var(--fs-xs);
+  width: auto;
+}
+
+/* MR-08 · Firma del autor, al pie del rail. Un SVG puesto con <img> NO hereda el color del texto: el color va escrito en img/firma-rr.svg (#AEB4BB, el color calculado del texto del pie del rail,
+   `var(--texto-sobre-oscuro)`). Si cambia el color del pie, hay que cambiarlo en el SVG (lo vigila probar_diseno2.py). Nada de filter ni de mask-image (no funciona en file://). */
+.rail__firma {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--e2);
+  letter-spacing: 0.14em;
+  font-weight: 600;
+}
+.firma-marca {
+  height: 14px;
+  width: auto;
+  flex: none;
+}
+
+/* ---------- Diseño v2: ajustes de la carcasa (barra lateral, zona de carga, etc.) ---------- */
+.rail__marca {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+#fecha {
+  white-space: nowrap;
+}
+.centro-carga .tarjeta__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e4);
+}
+/* MR-01 · Mientras lee un Excel: el puntero del PADRE avisa (en la zona no sirve: con pointer-events:none el navegador no le pone cursor, así que el cursor va
+   en el contenedor y el bloqueo en la zona). El esqueleto y .ocupada los pone PAG.conEspera (modulos/pagina.js) y los quita siempre al acabar. */
+.centro-carga.ocupada {
+  cursor: progress;
+}
+.centro-carga.ocupada .drop {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.esqueleto-carga .mut {
+  margin: 0 0 var(--e3);
+}
+#fecha:empty {
+  display: none;
+}
+.br-buscar {
+  min-width: min(400px, 100%); /* en móvil no se sale de su contenedor */
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Vista previa a escala: la hoja se dibuja a tamaño real y se reduce con transform; el contenedor ocupa lo que ocupa la hoja reducida */
+.hojas {
+  --z: 0.6;
+}
+.hoja-escala {
+  width: calc(210mm * var(--z));
+  height: calc(297mm * var(--z));
+}
+.hoja-escala > .hoja {
+  transform: scale(var(--z));
+  transform-origin: top left;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+@media (max-width: 1199px) {
+  .rail__marca {
+    align-items: center;
+  }
+}
+
+/* =====================================================================
+   M.2 · DISEÑO (línea sencilla, sin carácter). Medido con 6 pantallas y 19 estados (ver INFORME de M.2).
+   ===================================================================== */
+
+/* ---------- A · Foco y contraste ----------
+   El foco del teclado (contorno de 3 px, blanco sobre el rail y el enlace «saltar») lo da el motor, en css/ui.css. */
+/* La barra oscura de la vista previa es de esta app: sobre ella el anillo ha de ser blanco. */
+body.app .vp-cab :focus-visible {
+  outline-color: var(--blanco);
+}
+
+/* A2 · Textos por debajo de AA (4,5:1) en ui.css: etiquetas y pie del rail (4,4:1), subtítulo de cada paso (3,0 a 3,6:1) y placeholder (2,3:1). */
+body.app .rail__grupo,
+body.app .rail__pie {
+  color: var(--texto-sobre-oscuro);
+} /* el token NOMBRADO para texto sobre el rail oscuro (#AEB4BB), el mismo en las tres apps: contrasta 7,2:1 contra el azul más claro del degradado del rail, donde --marca-300 daba 6,5:1 */
+body.app .paso__tx span {
+  color: var(--tinta-500);
+}
+body.app .br-input::placeholder,
+body.app .br-textarea::placeholder {
+  color: var(--tinta-500);
+}
+
+/* A3 · Bordes de los campos y de la zona de carga: 1,3:1 y 1,9:1 contra el fondo; deben llegar a 3:1 (WCAG 1.4.11). */
+.br-input,
+.br-select,
+.br-textarea {
+  border-color: var(--tinta-400);
+}
+.br-drop:not(.br-drop--activa):not(:hover),
+.drop:not(.drop--activa):not(:hover) {
+  border-color: var(--marca-500);
+}
+
+/* A4 · Una sola barra de desplazamiento. El motor limita cada tabla a 70vh: la de ventas, la de esmorzar y la de pruebas
+   (3.985 px de alto) llevaban su propia barra dentro de la de la página. Ahora crece, y la cabecera se queda pegada bajo
+   la cabecera de página (68 px). La tabla del contrato es la única que puede ser más ancha que la pantalla: lleva barra lateral. */
+body.app .br-tabla-wrap {
+  max-height: none;
+}
+@media (min-width: 1200px) {
+  body.app .br-tabla-wrap {
+    overflow: visible;
+  }
+  body.app #contracte .br-tabla-wrap {
+    overflow-x: auto;
+  }
+  body.app .br-tabla th {
+    top: 68px;
+  }
+}
+body.app #contracte .br-tabla th {
+  white-space: normal;
+  top: 0;
+}
+
+/* A5 · Objetivos de clic de al menos 24 px (WCAG 2.5.8): enlace de migas (18 px de alto) y casillas de 13 px. */
+body.app .cab__migas a {
+  padding: 4px 2px;
+  margin: -4px -2px;
+}
+body.app .br-tabla td input[type='checkbox'],
+body.app .hoja-barra input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- B · PROPIO DE MOTOR RR ---------- */
+
+/* B1 · Diálogo del tarifario: el placeholder «Nom del producte (p. ex. KIWI)» se cortaba en columnas de 190 px. */
+.dialogo .rejilla-campos {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+/* B2 · Impresión de las pantallas (ventas, esmorzar, historial, pruebas, portada): sin botones ni buscador, las tarjetas
+   pueden partirse entre hojas (antes la tabla entera saltaba a la hoja 2 y la 1 quedaba vacía), el TOTALS no se pega arriba
+   y la cabecera de la tabla se repite en cada hoja. */
+@media print {
+  .barra-modulo,
+  .menu-opciones,
+  .acciones-linea,
+  .br-aviso .br-btn,
+  .aviso .br-btn {
+    display: none !important;
+  }
+  .br-tarjeta,
+  .tarjeta {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  h2,
+  h3,
+  .tarjeta__cab,
+  .br-tarjeta__cab {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .cifra,
+  .br-kpi,
+  .grafico,
+  .br-aviso,
+  .aviso {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .br-tabla-wrap {
+    overflow: visible !important;
+  }
+  .br-tabla {
+    font-size: 9pt;
+  }
+  .br-tabla th,
+  .br-tabla td {
+    position: static !important;
+    white-space: normal;
+  }
+  .br-tabla thead {
+    display: table-header-group;
+  }
+}

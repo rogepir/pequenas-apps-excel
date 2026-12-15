@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 108" role="img" aria-label="Motor RR">
+  <g transform="translate(4,4)" fill="none" stroke="#AEB4BB" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.5,5 V95"/>
+    <path d="M9.5,13 H33 A20,20 0 0 1 33,53 H11"/>
+    <path d="M29,53 L54,95"/>
+    <path d="M57.5,5 V95"/>
+    <path d="M57.5,13 H81 A20,20 0 0 1 81,53 H59"/>
+    <path d="M77,53 L102,95"/>
+  </g>
+</svg>

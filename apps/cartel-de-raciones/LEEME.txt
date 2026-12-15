@@ -1,0 +1,3 @@
+Racions Menjador: fes doble clic a «index.html» d'aquesta carpeta i s'obre al navegador (provat amb Chrome).
+No cal instal·lar res ni tenir connexió a Internet. Tot el que necessita és dins d'aquesta carpeta: no en treguis ni en moguis cap subcarpeta.
+El fitxer de rotació (Excel, opcional) el tries tu des de la pantalla; el cartell s'imprimeix o es desa en PDF amb el diàleg d'impressió del navegador.

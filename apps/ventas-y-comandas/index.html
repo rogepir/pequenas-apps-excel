@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Motor RR · Inici</title>
+    <link rel="stylesheet" href="css/brigada.css" />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/ui.css" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body class="app app--motor">
+    <a class="saltar" href="#contenido">Salta al contingut</a>
+    <aside class="rail">
+      <div class="rail__marca">
+        <div class="rail__app"><b>Motor RR</b><span>Centre Demo</span></div>
+      </div>
+      <nav class="rail__nav" aria-label="Eines">
+        <div class="rail__grupo">Treball</div>
+        <a class="rail__item" href="index.html" aria-current="page"
+          ><span data-ico="casa"></span><span>Portada</span></a
+        >
+        <a class="rail__item" href="modulos/vendes.html"
+          ><span data-ico="euro"></span><span>Números final de mes</span></a
+        >
+        <a class="rail__item" href="modulos/menjador.html"
+          ><span data-ico="cubiertos"></span><span>Menús menjador</span></a
+        >
+        <a class="rail__item" href="modulos/esmorzar.html"
+          ><span data-ico="plato"></span><span>Números esmorzar</span></a
+        >
+        <div class="rail__grupo">Consulta</div>
+        <a class="rail__item" href="modulos/historial.html"
+          ><span data-ico="grafico"></span><span>Historial</span></a
+        >
+        <a class="rail__item" href="pruebas/pruebas.html"><span data-ico="ok"></span><span>Proves</span></a>
+      </nav>
+      <div class="rail__pie">
+        <div class="rail__sinred">
+          <span data-ico="sinRed" data-ico-clase="ico ico--sm"></span><span>Sense connexió</span>
+        </div>
+        <div class="rail__firma">
+          <img class="firma-marca" src="img/firma-rr.svg" alt="" /><span>MOTOR RR</span>
+        </div>
+        <span>Brigada Web v2 · 2026</span>
+      </div>
+    </aside>
+
+    <div class="lienzo">
+      <header class="cab">
+        <div class="cab__titulo">
+          <div class="cab__migas"><span>Motor RR</span></div>
+          <h1>Portada</h1>
+        </div>
+        <div class="cab__acciones">
+          <span class="chip chip--neutro chip--punto">Dades només en aquest PC</span>
+        </div>
+      </header>
+
+      <main class="contenido" id="contenido">
+        <div class="portada-cab">
+          <div>
+            <h2 id="salutacio">Bon dia</h2>
+            <p id="fecha-llarga"></p>
+          </div>
+        </div>
+
+        <div class="cifras" id="cifres" aria-live="polite"></div>
+
+        <h2 class="seccion__titulo">Eines</h2>
+        <div class="rejilla">
+          <a class="modulo" href="modulos/vendes.html">
+            <span class="modulo__ico" data-ico="euro" data-ico-clase="ico ico--lg"></span>
+            <h3>Números final de mes</h3>
+            <p>
+              Excel del programa de vendes → desglossament del mes (sencers i mitjos, Cole i Resi), acumulat
+              de l&#x27;any de contracte i full Calcul actualitzat.
+            </p>
+            <span class="modulo__pie"
+              >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+            ></span>
+          </a>
+          <a class="modulo" href="modulos/menjador.html">
+            <span class="modulo__ico" data-ico="cubiertos" data-ico-clase="ico ico--lg"></span>
+            <h3>Menús menjador</h3>
+            <p>
+              Comanda de cuina, llista del menjador per hora i full de bistec, amb previsualització A4 abans
+              d&#x27;imprimir.
+            </p>
+            <span class="modulo__pie"
+              >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+            ></span>
+          </a>
+          <a class="modulo" href="modulos/esmorzar.html">
+            <span class="modulo__ico" data-ico="plato" data-ico-clase="ico ico--lg"></span>
+            <h3>Números esmorzar</h3>
+            <p>
+              Extres facturables d&#x27;esmorzar per resident, a partir de la Guia de Servir. Exporta la
+              factura Excel.
+            </p>
+            <span class="modulo__pie"
+              >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+            ></span>
+          </a>
+        </div>
+
+        <details class="br-otras">
+          <summary>Altres eines</summary>
+          <div class="rejilla">
+            <a class="modulo" href="modulos/historial.html">
+              <span class="modulo__ico" data-ico="grafico" data-ico-clase="ico ico--lg"></span>
+              <h3>Historial i comparatives</h3>
+              <p>Els informes generats i com evoluciona mes a mes, amb gràfics i exportació a Excel.</p>
+              <span class="modulo__pie"
+                >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+              ></span>
+            </a>
+            <a class="modulo" href="pruebas/pruebas.html">
+              <span class="modulo__ico" data-ico="ok" data-ico-clase="ico ico--lg"></span>
+              <h3>Proves de les regles</h3>
+              <p>Casos de prova automàtics. Han de sortir tots en verd.</p>
+              <span class="modulo__pie"
+                >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+              ></span>
+            </a>
+          </div>
+        </details>
+      </main>
+
+      <footer class="pie-app">
+        Tot s'executa en aquest ordinador: no s'envia res a Internet. Consulta docs/ per a instruccions i
+        limitacions.
+      </footer>
+    </div>
+
+    <script src="js/brigada.js"></script>
+    <script src="js/iconos.js"></script>
+    <script src="modulos/limites-reglas.js"></script>
+    <script src="modulos/comun-reglas.js"></script>
+    <script src="modulos/historial-reglas.js"></script>
+    <script src="js/inicio.js"></script>
+  </body>
+</html>

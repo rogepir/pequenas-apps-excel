@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Proves · Escandalls</title>
+    <link rel="stylesheet" href="../css/brigada.css" />
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/ui.css" />
+    <link rel="stylesheet" href="../css/app.css" />
+  </head>
+  <body class="app app--escandalls">
+    <a class="saltar" href="#contenido">Salta al contingut</a>
+    <aside class="rail">
+      <div class="rail__marca">
+        <div class="rail__app"><b>Escandalls</b><span>Versió de demostració</span></div>
+      </div>
+      <nav class="rail__nav" aria-label="Eines">
+        <div class="rail__grupo">Treball</div>
+        <a class="rail__item" href="../index.html" title="Portada" aria-label="Portada"
+          ><span data-ico="casa"></span><span>Portada</span></a
+        >
+        <a
+          class="rail__item"
+          href="../modulos/escandall.html"
+          title="Generador d&#x27;escandalls"
+          aria-label="Generador d&#x27;escandalls"
+          ><span data-ico="calculadora"></span><span>Generador d&#x27;escandalls</span></a
+        >
+        <a
+          class="rail__item"
+          href="../modulos/activacio.html"
+          title="Activació de producte"
+          aria-label="Activació de producte"
+          ><span data-ico="caja"></span><span>Activació de producte</span></a
+        >
+        <div class="rail__grupo">Consulta</div>
+        <a
+          class="rail__item"
+          href="../pruebas/pruebas.html"
+          aria-current="page"
+          title="Proves"
+          aria-label="Proves"
+          ><span data-ico="ok"></span><span>Proves</span></a
+        >
+      </nav>
+      <div class="rail__pie">
+        <div class="rail__sinred">
+          <span data-ico="sinRed" data-ico-clase="ico ico--sm"></span><span>Sense connexió</span>
+        </div>
+        <div class="rail__firma">
+          <svg class="firma-marca" viewBox="0 0 118 108" aria-hidden="true">
+            <g
+              transform="translate(4,4)"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="17"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9.5,5 V95" />
+              <path d="M9.5,13 H33 A20,20 0 0 1 33,53 H11" />
+              <path d="M29,53 L54,95" />
+              <path d="M57.5,5 V95" />
+              <path d="M57.5,13 H81 A20,20 0 0 1 81,53 H59" />
+              <path d="M77,53 L102,95" />
+            </g></svg
+          ><span>MOTOR RR</span>
+        </div>
+        <span>Brigada Web v2 · 2026</span>
+      </div>
+    </aside>
+
+    <div class="lienzo">
+      <header class="cab">
+        <div class="cab__titulo">
+          <div class="cab__migas">
+            <a href="../index.html">Escandalls</a><span>›</span><span>Proves</span>
+          </div>
+          <h1 id="cab-titol">Proves de les regles</h1>
+        </div>
+      </header>
+
+      <main class="contenido" id="contenido">
+        <p class="mut">
+          Cada cas comprova una regla de docs/REGLAS_NEGOCIO.md. Totes les dades són inventades. Si algun cas
+          falla, l'app no s'ha de fer servir.
+        </p>
+        <div id="resultado"></div>
+      </main>
+
+      <footer class="pie-app no-imprimir">Proves automàtiques: tot s'executa en aquest ordinador.</footer>
+    </div>
+    <script src="../js/brigada.js"></script>
+    <script src="../js/iconos.js"></script>
+    <script src="../js/brigada-datos.js"></script>
+    <script src="../modulos/calculo-reglas.js"></script>
+    <script src="../modulos/tiquet-reglas.js"></script>
+    <script src="../modulos/unidades-reglas.js"></script>
+    <script src="../modulos/limites-reglas.js"></script>
+    <script src="../modulos/tarifa-reglas.js"></script>
+    <script src="../modulos/almacen-reglas.js"></script>
+    <script src="../modulos/comprobaciones-reglas.js"></script>
+    <script src="../modulos/guardado-reglas.js"></script>
+    <script src="../modulos/zip-minimo.js"></script>
+    <script src="../modulos/xlsx-escritura.js"></script>
+    <script src="../modulos/excel-interno.js"></script>
+    <script src="../modulos/tiquet-vista.js"></script>
+    <script src="../modulos/xlsx-demanda.js"></script>
+    <script src="../modulos/buscador.js"></script>
+    <script src="../modulos/ajustes-historial.js"></script>
+    <!-- F-2c · Las pruebas del Excel de la activación son síncronas y no pueden esperar a la carga a demanda: SheetJS se carga aquí a mano.
+       En la pantalla (activacio.html) NO va en el HTML: la pide activacio-excel.js cuando se genera el Excel. -->
+    <script src="../lib/xlsx.full.min.js"></script>
+    <script src="../modulos/activacio-reglas.js"></script>
+    <script src="../modulos/activacio-excel.js"></script>
+    <script src="datos-prueba.js"></script>
+    <script src="pruebas-seguridad.js"></script>
+    <script src="pruebas-guardado.js"></script>
+    <script src="pruebas-activacio.js"></script>
+    <script src="pruebas-activacio-salida.js"></script>
+    <script src="pruebas-excel-activacio.js"></script>
+    <script src="pruebas.js"></script>
+  </body>
+</html>

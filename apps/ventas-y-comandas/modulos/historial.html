@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Historial i comparatives · Motor RR</title>
+    <link rel="stylesheet" href="../css/brigada.css" />
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/ui.css" />
+    <link rel="stylesheet" href="../css/app.css" />
+  </head>
+  <body class="app app--motor">
+    <a class="saltar" href="#contenido">Salta al contingut</a>
+    <aside class="rail">
+      <div class="rail__marca">
+        <div class="rail__app"><b>Motor RR</b><span>Centre Demo</span></div>
+      </div>
+      <nav class="rail__nav" aria-label="Eines">
+        <div class="rail__grupo">Treball</div>
+        <a class="rail__item" href="../index.html"><span data-ico="casa"></span><span>Portada</span></a>
+        <a class="rail__item" href="../modulos/vendes.html"
+          ><span data-ico="euro"></span><span>Números final de mes</span></a
+        >
+        <a class="rail__item" href="../modulos/menjador.html"
+          ><span data-ico="cubiertos"></span><span>Menús menjador</span></a
+        >
+        <a class="rail__item" href="../modulos/esmorzar.html"
+          ><span data-ico="plato"></span><span>Números esmorzar</span></a
+        >
+        <div class="rail__grupo">Consulta</div>
+        <a class="rail__item" href="../modulos/historial.html" aria-current="page"
+          ><span data-ico="grafico"></span><span>Historial</span></a
+        >
+        <a class="rail__item" href="../pruebas/pruebas.html"
+          ><span data-ico="ok"></span><span>Proves</span></a
+        >
+      </nav>
+      <div class="rail__pie">
+        <div class="rail__sinred">
+          <span data-ico="sinRed" data-ico-clase="ico ico--sm"></span><span>Sense connexió</span>
+        </div>
+        <div class="rail__firma">
+          <img class="firma-marca" src="../img/firma-rr.svg" alt="" /><span>MOTOR RR</span>
+        </div>
+        <span>Brigada Web v2 · 2026</span>
+      </div>
+    </aside>
+
+    <div class="lienzo">
+      <header class="cab">
+        <div class="cab__titulo">
+          <div class="cab__migas">
+            <a href="../index.html">Motor RR</a><span>›</span><span>Historial</span>
+          </div>
+          <h1 id="cab-titol">Historial i comparatives</h1>
+        </div>
+        <div class="cab__acciones">
+          <span class="archivo oculto" id="cab-arxiu"
+            ><span data-ico="excel" data-ico-clase="ico ico--sm"></span><b id="cab-arxiu-nom"></b
+          ></span>
+          <span class="chip chip--neutro" id="fecha"></span>
+        </div>
+      </header>
+
+      <main class="contenido" id="contenido">
+        <div class="br-tabs" role="tablist">
+          <button class="br-tab" role="tab" id="tab-llistat" aria-selected="true" type="button">
+            Informes desats
+          </button>
+          <button class="br-tab" role="tab" id="tab-comparativa" aria-selected="false" type="button">
+            Comparativa i gràfiques
+          </button>
+        </div>
+        <section id="vista-llistat">
+          <div id="avisos" class="avisos-lista"></div>
+          <div class="barra-modulo">
+            <input
+              id="cerca"
+              class="br-input br-buscar"
+              type="search"
+              placeholder="Cercar per nom, període o contingut de l'informe…"
+              aria-label="Cercar"
+            /><select id="filtre-modul" class="br-select" aria-label="Mòdul"></select
+            ><span id="resum" class="mut"></span>
+          </div>
+          <div id="tabla"></div>
+        </section>
+        <section id="vista-comparativa" class="oculto">
+          <div class="barra-modulo">
+            <button id="btn-excel" class="br-btn br-btn--primario" type="button">Exportar a Excel</button>
+          </div>
+          <div id="comparativa"></div>
+        </section>
+      </main>
+
+      <footer class="pie-app no-imprimir">
+        Motor RR · Centre Demo · tot s'executa en aquest ordinador, sense connexió.
+      </footer>
+    </div>
+    <script src="../js/brigada.js"></script>
+    <script src="../js/iconos.js"></script>
+    <script src="../js/brigada-datos.js"></script>
+    <script src="../datos/correus-base.js"></script>
+    <script src="../datos/tarifari-base.js"></script>
+    <script src="../datos/platos-base.js"></script>
+    <script src="../modulos/limites-reglas.js"></script>
+    <script src="../modulos/comun-reglas.js"></script>
+    <script src="../modulos/vendes-reglas.js"></script>
+    <script src="../modulos/cocina-reglas.js"></script>
+    <script src="../modulos/esmorzar-reglas.js"></script>
+    <script src="../modulos/historial-reglas.js"></script>
+    <script src="../modulos/calcul-reglas.js"></script>
+    <script src="../modulos/contracte-reglas.js"></script>
+    <script src="../modulos/contracte-vista.js"></script>
+    <script src="../modulos/zip-minimo.js"></script>
+    <script src="../modulos/xlsx-escritura.js"></script>
+    <script src="../modulos/exportar-informes.js"></script>
+    <script src="../modulos/xlsx-parche.js"></script>
+    <script src="../modulos/almacen-motor.js"></script>
+    <script src="../modulos/dialogos-motor.js"></script>
+    <script src="../modulos/dialogos-menjador.js"></script>
+    <script src="../modulos/graficos-svg.js"></script>
+    <script src="../modulos/pagina.js"></script>
+    <script src="../modulos/fulls-vista.js"></script>
+    <script src="historial.js"></script>
+  </body>
+</html>

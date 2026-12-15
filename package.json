@@ -1,0 +1,16 @@
+{
+  "name": "pequenas-apps-excel",
+  "private": true,
+  "description": "Apps pequeñas que limpian Excels de trabajo. Versiones de demostración con datos inventados.",
+  "scripts": {
+    "test": "node --test \"comun/pruebas/*.test.js\" \"apps/*/pruebas/*.test.js\" && node apps/cartel-de-raciones/pruebas/ejecutar-pruebas.js && node apps/fichas-tecnicas/pruebas/ejecutar-pruebas.js && node herramientas/pruebas-pantalla.js",
+    "lint": "eslint . && prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "prettier": "^3.0.0",
+    "playwright-core": "^1.40.0"
+  }
+}

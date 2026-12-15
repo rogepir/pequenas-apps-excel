@@ -1,0 +1,12 @@
+node_modules/
+apps/*/pruebas/capturas/
+*.log
+.DS_Store
+Thumbs.db
+~$*
+
+# Notas de trabajo (no se publican)
+_kit/
+_fichas/
+ESTADO.md
+apps/*/ESTADO.md

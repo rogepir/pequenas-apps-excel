@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Movimientos de personal</title>
+    <link rel="stylesheet" href="../../../comun/css/base.css" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body>
+    <header class="banda">
+      <div>
+        <h1>Movimientos de personal</h1>
+        <p>Altas, finiquitos y cambios con cada dato comprobado al escribirlo.</p>
+      </div>
+      <span class="etiqueta-demo">Versión de demostración · datos inventados</span>
+    </header>
+
+    <nav class="pestanas no-imprimir" aria-label="Secciones de la app">
+      <button type="button" class="pestana" data-vista="alta">Alta</button>
+      <button type="button" class="pestana" data-vista="finiquito">Finiquito</button>
+      <button type="button" class="pestana" data-vista="movimientos">Movimientos</button>
+      <button type="button" class="pestana" data-vista="trabajadores">Trabajadores guardados</button>
+    </nav>
+
+    <main>
+      <details id="sesion" class="paso no-imprimir">
+        <summary>
+          <span class="sesion-titulo">Guardado de trabajadores (opcional)</span>
+          <span id="sesion-resumen" class="tenue"></span>
+        </summary>
+        <p id="sesion-mensaje" class="informe" role="status"></p>
+
+        <div data-estado="sin-soporte" class="oculto">
+          <p class="ayuda">
+            Este navegador no permite cifrar datos, así que no se puede guardar nada. Todo lo demás funciona
+            con normalidad: los trabajadores no se recuerdan entre una visita y otra.
+          </p>
+        </div>
+
+        <form id="sesion-crear" data-estado="sin-crear" class="oculto" autocomplete="off">
+          <p class="ayuda">
+            Para no volver a escribir los mismos datos, la app puede recordar a los trabajadores en este
+            navegador, cifrados con una contraseña. Solo guarda 14 datos (nunca el IBAN ni el domicilio) y los
+            borra solos a los 120 días sin usarlos. Si olvidas la contraseña no hay forma de recuperarlos:
+            solo se pueden borrar.
+          </p>
+          <div class="rejilla-datos">
+            <label
+              >Contraseña nueva (12 caracteres o más, con letras y cifras)
+              <input
+                id="crear-contrasena"
+                type="password"
+                autocomplete="new-password"
+                required
+                minlength="12"
+              />
+            </label>
+            <label
+              >Repite la contraseña
+              <input id="crear-repetida" type="password" autocomplete="new-password" required />
+            </label>
+          </div>
+          <div class="acciones">
+            <button type="submit" class="btn principal">Activar el guardado cifrado</button>
+          </div>
+        </form>
+
+        <form id="sesion-abrir" data-estado="bloqueado" class="oculto">
+          <p class="ayuda">Hay trabajadores guardados. Escribe la contraseña para abrirlos.</p>
+          <div class="rejilla-datos">
+            <label
+              >Contraseña
+              <input id="abrir-contrasena" type="password" autocomplete="current-password" required />
+            </label>
+          </div>
+          <div class="acciones">
+            <button type="submit" class="btn principal">Abrir</button>
+            <button type="button" id="btn-olvide" class="btn discreto">He olvidado la contraseña</button>
+          </div>
+          <div id="sesion-confirmar-borrado" class="informe oculto">
+            <p class="informe-titulo">
+              Sin la contraseña no se pueden recuperar los datos. ¿Borrar todo lo guardado?
+            </p>
+            <div class="acciones">
+              <button type="button" id="btn-si-borrar" class="btn peligro">Sí, borrar todo</button>
+              <button type="button" id="btn-no-borrar" class="btn">No</button>
+            </div>
+          </div>
+        </form>
+
+        <div data-estado="abierto" class="oculto">
+          <div class="acciones">
+            <button type="button" id="btn-cerrar-sesion" class="btn">Cerrar sesión</button>
+          </div>
+          <p class="ayuda">
+            Al cerrar la sesión se olvida la llave: para volver a ver los datos hará falta la contraseña.
+          </p>
+        </div>
+      </details>
+
+      <!-- ALTA -->
+      <section id="vista-alta" class="vista paso" aria-labelledby="titulo-alta">
+        <h2 id="titulo-alta">Alta de trabajador</h2>
+        <p class="ayuda">
+          Cada dato se comprueba al escribirlo: verde si pasa su comprobación, ámbar si hay que revisarlo y
+          rojo si falta o está caducado. Siempre se puede generar el Excel; los avisos se cuentan al terminar.
+        </p>
+        <div class="acciones selector-guardados">
+          <label
+            >Rellenar con un trabajador guardado
+            <select id="alta-guardados"></select
+          ></label>
+        </div>
+        <div id="alta-lectura" class="lectura no-imprimir">
+          <h3>Rellenar desde fotos de documentos</h3>
+          <p class="ayuda">
+            Suelta fotos o PDF del DNI o NIE (anverso y reverso), del pasaporte, de la tarjeta de residencia,
+            del permiso de conducir, del resguardo de extranjería, del certificado de la UE, del certificado o
+            la app del banco, del papel de la Seguridad Social o de una nómina (de cada PDF se leen hasta 10
+            páginas). La lectura se hace en este ordenador: las fotos y los PDF no se envían a ningún sitio ni
+            se guardan. Es un apoyo, no un sustituto de revisar: cada dato leído queda marcado y pasa las
+            mismas comprobaciones que si lo escribieras.
+          </p>
+          <div id="lectura-zona" class="soltar">
+            <label for="lectura-archivos">Suelta aquí las fotos o los PDF, o elígelos</label>
+            <input id="lectura-archivos" type="file" accept="image/*,application/pdf,.pdf" multiple />
+          </div>
+          <p id="lectura-limites" class="informe" role="status"></p>
+          <div id="lectura-tanda" class="lectura-tanda oculto">
+            <progress id="lectura-tanda-barra" max="1" value="0" aria-label="Avance de la lectura"></progress>
+            <span id="lectura-tanda-texto"></span>
+            <button type="button" id="lectura-cancelar" class="btn discreto">Cancelar lectura</button>
+          </div>
+          <ul id="lectura-paginas" class="lectura-paginas"></ul>
+          <div class="acciones">
+            <label
+              >Documentos de demo
+              <select id="lectura-caso"></select
+            ></label>
+            <button type="button" id="lectura-demo" class="btn">Probar con documentos de demo</button>
+            <button type="button" id="lectura-limpiar" class="btn discreto">Quitar las fotos</button>
+          </div>
+          <p id="lectura-mensaje" class="informe" role="status"></p>
+          <div id="lectura-faltan" class="informe" role="status"></div>
+          <div id="lectura-avisos" class="informe" role="status"></div>
+        </div>
+        <div id="alta-campos"></div>
+        <div class="acciones no-imprimir">
+          <button type="button" id="alta-descargar" class="btn principal">Descargar Excel de alta</button>
+          <button type="button" id="alta-guardar" class="btn">Guardar trabajador</button>
+          <button type="button" id="alta-vaciar" class="btn discreto">Vaciar el formulario</button>
+        </div>
+        <p id="alta-mensaje" class="informe" role="status"></p>
+        <div id="alta-revision" class="informe" role="status"></div>
+      </section>
+
+      <!-- FINIQUITO -->
+      <section id="vista-finiquito" class="vista paso oculto" aria-labelledby="titulo-finiquito">
+        <h2 id="titulo-finiquito">Finiquito</h2>
+        <p class="ayuda">
+          Elige un trabajador guardado para rellenar sus datos, o escríbelos. Los importes se escriben en
+          positivo: el concepto dice si suma («Devengo») o resta («Descuento»).
+        </p>
+        <div class="acciones selector-guardados">
+          <label
+            >Rellenar con un trabajador guardado
+            <select id="fin-guardados"></select
+          ></label>
+        </div>
+        <div id="fin-campos"></div>
+        <h3>Importes</h3>
+        <div class="tabla-contenedor">
+          <table class="tabla tabla-lineas">
+            <thead>
+              <tr>
+                <th scope="col">Concepto</th>
+                <th scope="col">Tipo de línea</th>
+                <th scope="col" class="num">Cantidad</th>
+                <th scope="col" class="num">Importe (€)</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="fin-lineas"></tbody>
+          </table>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span>Devengos</span><strong id="fin-devengos">–</strong></div>
+          <div class="kpi"><span>Descuentos</span><strong id="fin-descuentos">–</strong></div>
+          <div class="kpi destacado"><span>Líquido a percibir</span><strong id="fin-liquido">–</strong></div>
+        </div>
+        <div class="acciones no-imprimir">
+          <button type="button" id="fin-descargar" class="btn principal">Descargar Excel de finiquito</button>
+          <button type="button" id="fin-vaciar" class="btn discreto">Vaciar el formulario</button>
+        </div>
+        <div id="fin-revision" class="informe" role="status"></div>
+      </section>
+
+      <!-- MOVIMIENTOS -->
+      <section id="vista-movimientos" class="vista paso oculto" aria-labelledby="titulo-movimientos">
+        <h2 id="titulo-movimientos">Ronda de movimientos</h2>
+        <p class="ayuda">
+          Hasta 10 personas en un solo Excel. Al elegir el motivo de cada persona solo aparecen los datos que
+          ese movimiento necesita.
+        </p>
+        <div class="rejilla-datos rejilla-ronda">
+          <label
+            >Fecha de la ronda
+            <input
+              id="mov-fecha"
+              type="text"
+              inputmode="numeric"
+              placeholder="dd/mm/aaaa"
+              autocomplete="off"
+            />
+          </label>
+        </div>
+        <p id="mov-fecha-aviso" class="informe" role="status"></p>
+        <div id="mov-personas" class="personas"></div>
+        <p id="mov-vacio" class="vacio oculto">
+          Todavía no hay nadie en la ronda. Añade a la primera persona.
+        </p>
+        <div class="acciones no-imprimir">
+          <button type="button" id="mov-anadir" class="btn">Añadir persona</button>
+          <span id="mov-contador" class="tenue" aria-live="polite"></span>
+        </div>
+        <div class="acciones no-imprimir">
+          <button type="button" id="mov-descargar" class="btn principal">Descargar Excel de la ronda</button>
+          <button type="button" id="mov-guardar" class="btn">Guardar a las personas de la ronda</button>
+        </div>
+        <p id="mov-mensaje" class="informe" role="status"></p>
+        <div id="mov-revision" class="informe" role="status"></div>
+      </section>
+
+      <!-- TRABAJADORES GUARDADOS -->
+      <section id="vista-trabajadores" class="vista paso oculto" aria-labelledby="titulo-trabajadores">
+        <h2 id="titulo-trabajadores">Trabajadores guardados</h2>
+        <p id="tra-bloqueado" class="ayuda">
+          El guardado está cerrado o sin activar. Ábrelo con tu contraseña en el cuadro de arriba para ver a
+          los trabajadores guardados.
+        </p>
+        <div id="tra-contenido" class="oculto">
+          <p class="ayuda">
+            Solo se guardan 14 datos de cada persona (sin IBAN ni domicilio) y se borran solos a los 120 días
+            sin usarlos.
+          </p>
+          <div class="acciones">
+            <label
+              >Buscar
+              <input id="tra-buscar" type="search" autocomplete="off" placeholder="Nombre, apellidos o DNI"
+            /></label>
+            <button type="button" id="tra-borrar-todos" class="btn discreto">Borrar todos</button>
+          </div>
+          <div id="tra-confirmar" class="informe oculto">
+            <p class="informe-titulo">¿Borrar a todos los trabajadores guardados?</p>
+            <div class="acciones">
+              <button type="button" id="tra-si-borrar-todos" class="btn peligro">Sí, borrar a todos</button>
+              <button type="button" id="tra-no-borrar-todos" class="btn">No</button>
+            </div>
+          </div>
+          <div class="tabla-contenedor">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Apellidos</th>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">DNI / NIE</th>
+                  <th scope="col">Documento</th>
+                  <th scope="col">Último uso</th>
+                  <th scope="col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tra-filas"></tbody>
+            </table>
+          </div>
+          <p id="tra-vacio" class="vacio">No hay trabajadores guardados.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pie">
+      Hecha con desarrollo asistido por IA · funciona sin conexión y sin instalar nada · todos los datos son
+      inventados
+    </footer>
+
+    <script src="../../../comun/lib/exceljs.min.js"></script>
+    <script src="../../../comun/js/texto.js"></script>
+    <script src="../../../comun/js/fechas.js"></script>
+    <script src="../../../comun/js/excel-brigada.js"></script>
+    <script src="../../../comun/js/pantalla.js"></script>
+    <script src="js/datos-demo.js"></script>
+    <script src="js/datos-demo-casos.js"></script>
+    <script src="lib/geo/codigos-postales.js"></script>
+    <script src="lib/geo/callejero-demo.js"></script>
+    <script src="js/nucleo/constantes.js"></script>
+    <script src="js/nucleo/fechas.js"></script>
+    <script src="js/nucleo/identificadores.js"></script>
+    <script src="js/nucleo/parecido.js"></script>
+    <script src="js/nucleo/direccion.js"></script>
+    <script src="js/nucleo/campos.js"></script>
+    <script src="js/nucleo/validacion.js"></script>
+    <script src="js/nucleo/especificacion.js"></script>
+    <script src="js/nucleo/observaciones.js"></script>
+    <script src="js/nucleo/finiquito.js"></script>
+    <script src="js/nucleo/armado.js"></script>
+    <script src="js/nucleo/texto-ocr.js"></script>
+    <script src="js/nucleo/renglones.js"></script>
+    <script src="js/nucleo/caducidad.js"></script>
+    <script src="js/nucleo/paises.js"></script>
+    <script src="js/nucleo/nacionalidades.js"></script>
+    <script src="js/nucleo/mrz-lineas.js"></script>
+    <script src="js/nucleo/mrz-formatos.js"></script>
+    <script src="js/nucleo/mrz-datos.js"></script>
+    <script src="js/nucleo/mrz-repara.js"></script>
+    <script src="js/nucleo/mrz.js"></script>
+    <script src="js/nucleo/nombres-mrz.js"></script>
+    <script src="js/nucleo/buscadores.js"></script>
+    <script src="js/nucleo/buscadores-anverso.js"></script>
+    <script src="js/nucleo/clasificador-tipos.js"></script>
+    <script src="js/nucleo/clasificador-texto.js"></script>
+    <script src="js/nucleo/clasificador-acumulador.js"></script>
+    <script src="js/nucleo/clasificador-senales.js"></script>
+    <script src="js/nucleo/clasificador-senales-papeles.js"></script>
+    <script src="js/nucleo/clasificador.js"></script>
+    <script src="js/nucleo/lectura-nombres.js"></script>
+    <script src="js/nucleo/lectura-campos.js"></script>
+    <script src="js/nucleo/lectura-permiso.js"></script>
+    <script src="js/nucleo/lectura-extranjeria.js"></script>
+    <script src="js/nucleo/lectura-papeles.js"></script>
+    <script src="js/nucleo/cajas.js"></script>
+    <script src="js/nucleo/cotejo.js"></script>
+    <script src="js/nucleo/geografia-tabla.js"></script>
+    <script src="js/nucleo/geografia.js"></script>
+    <script src="js/nucleo/callejero-via.js"></script>
+    <script src="js/nucleo/callejero.js"></script>
+    <script src="js/nucleo/domicilio-bloque.js"></script>
+    <script src="js/nucleo/domicilio.js"></script>
+    <script src="js/nucleo/lectura-paginas.js"></script>
+    <script src="js/nucleo/identidad-documento.js"></script>
+    <script src="js/nucleo/identidad.js"></script>
+    <script src="js/nucleo/lectura-avisos.js"></script>
+    <script src="js/nucleo/lectura-combinada.js"></script>
+    <script src="js/nucleo/orientacion.js"></script>
+    <script src="js/nucleo/inclinacion.js"></script>
+    <script src="js/nucleo/paginas-pdf.js"></script>
+    <script src="js/nucleo/entrada-lectura.js"></script>
+    <script src="js/nucleo/rescates.js"></script>
+    <script src="js/nucleo/trabajadores.js"></script>
+    <script src="js/nucleo/cifrado.js"></script>
+    <script src="js/nucleo/almacen-cifrado.js"></script>
+    <script src="js/nucleo/formulas-excel.js"></script>
+    <script src="js/nucleo/excel-listas.js"></script>
+    <script src="js/nucleo/excel-avisos.js"></script>
+    <script src="js/nucleo/excel-comun.js"></script>
+    <script src="js/nucleo/ronda-columnas.js"></script>
+    <script src="js/nucleo/excel-ronda.js"></script>
+    <script src="js/nucleo/excel-ficha.js"></script>
+    <script src="js/nucleo/excel-finiquito.js"></script>
+    <script src="js/pantalla/ayudas.js"></script>
+    <script src="js/pantalla/formulario-campo.js"></script>
+    <script src="js/pantalla/formulario.js"></script>
+    <script src="js/pantalla/imagen-ocr.js"></script>
+    <script src="js/pantalla/motor-ocr.js"></script>
+    <script src="js/pantalla/pdf.js"></script>
+    <script src="js/pantalla/lectura-demo.js"></script>
+    <script src="js/pantalla/lectura-filas.js"></script>
+    <script src="js/pantalla/lectura-tanda.js"></script>
+    <script src="js/pantalla/lectura-zona.js"></script>
+    <script src="js/pantalla/lectura-pagina.js"></script>
+    <script src="js/pantalla/lectura-origen.js"></script>
+    <script src="js/pantalla/lectura-resultado.js"></script>
+    <script src="js/pantalla/lectura.js"></script>
+    <script src="js/pantalla/guardados.js"></script>
+    <script src="js/pantalla/sesion.js"></script>
+    <script src="js/pantalla/alta.js"></script>
+    <script src="js/pantalla/finiquito.js"></script>
+    <script src="js/pantalla/movimientos.js"></script>
+    <script src="js/pantalla/trabajadores.js"></script>
+    <script src="js/pantalla/navegacion.js"></script>
+    <script src="js/pantalla/principal.js"></script>
+  </body>
+</html>

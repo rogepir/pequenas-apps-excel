@@ -1,0 +1,3 @@
+﻿Escandalls: fes doble clic a «index.html» d'aquesta carpeta i s'obre al navegador (provat amb Chrome; també hauria de funcionar amb Edge).
+No cal instal·lar res ni tenir connexió a Internet. Tot el que necessita és dins d'aquesta carpeta: no en treguis ni en moguis cap subcarpeta.
+Els fitxers (per exemple la tarifa) els tries tu des de la pantalla; l'Excel es descarrega des del navegador i el tiquet del client s'imprimeix o es desa en PDF.

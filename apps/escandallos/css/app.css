@@ -1,0 +1,973 @@
+/* Escandalls · ampliación de Brigada Web (solo esta app): formularios, desplegables, diálogos, resumen y tiquet del cliente.
+   Orden: 1 formularios y desplegable · 2 tabla de líneas y avisos · 3 resumen · 4 diálogos · 5 tiquet del cliente · 6 impresión ·
+   7 carcasa y portada · 8 foco y contraste (el foco ya lo da el motor, css/ui.css; aquí solo queda el contraste). */
+
+/* ---------- 1. Formularios ---------- */
+.rejilla-campos {
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 1.6fr) minmax(160px, 1.6fr) minmax(120px, 0.8fr) minmax(110px, 0.7fr)
+    minmax(150px, 1fr);
+  gap: var(--e4);
+  align-items: start;
+  padding-bottom: var(--e2);
+}
+.rejilla-campos .etiqueta-campo {
+  min-height: 2.6em;
+  display: flex;
+  align-items: flex-end;
+} /* todas las etiquetas ocupan dos líneas: los campos quedan a la misma altura aunque una etiqueta sea larga */
+.rejilla-prod {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(240px, 1.7fr) minmax(150px, 0.7fr) auto auto;
+  gap: var(--e3);
+  align-items: start;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  position: relative;
+}
+.campo--check {
+  justify-content: flex-end;
+  min-height: 58px;
+}
+.campo .br-input,
+.campo .br-select {
+  width: 100%;
+}
+.in-cant {
+  max-width: 120px;
+}
+.etiqueta-campo {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--tinta-500);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.campo__error {
+  font-size: var(--fs-xs);
+  color: var(--error-tx);
+}
+.campo__error--nota {
+  color: var(--supuesto-tx);
+} /* F2-05 · «Només enters: es farà servir 12.» avisa de que la app ha arrodonit: el camp segueix valent i no bloqueja, així que no es pinta del roig d'error */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: 36px;
+  cursor: pointer;
+}
+.campo .check {
+  font-size: var(--fs-md);
+  font-weight: 400;
+  color: var(--tinta-700);
+  text-transform: none;
+  letter-spacing: 0;
+} /* «És material» no es una etiqueta de campo: se lee como «Producte manual» */
+.check input {
+  width: 18px;
+  height: 18px;
+}
+.tarea-pre {
+  white-space: pre-line;
+}
+.esqueleto-carga {
+  margin-top: var(--e3);
+} /* E-10 · barras que se mueven mientras se lee la tarifa (el movimiento se apaga solo con prefers-reduced-motion, ui.css) */
+.esqueleto-carga .esqueleto--linea:last-child {
+  width: 70%;
+}
+.texto-ok {
+  color: var(--ok-tx);
+}
+.texto-aviso {
+  color: var(--supuesto-tx);
+}
+.texto-error {
+  color: var(--error-tx);
+}
+#info-sel:not(:empty) {
+  padding: var(--e2) var(--e3);
+  border-left: 3px solid var(--resultado);
+  background: var(--resultado-cla);
+  color: var(--resultado-osc);
+  border-radius: 0 var(--radio-sm) var(--radio-sm) 0;
+} /* el precio de tarifa del producto elegido se lee antes de teclear la cantidad */
+#btn-add {
+  min-height: 36px;
+  padding: 0 var(--e5);
+}
+
+/* Desplegable de búsqueda: el nombre llevaba 4 líneas y el precio salía cortado; ahora es más ancho y el precio tiene su columna */
+.desplegable {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  margin: 2px 0 0;
+  padding: var(--e1) 0;
+  list-style: none;
+  max-height: 340px;
+  overflow: auto;
+  width: max(100%, min(720px, calc(100vw - 340px)));
+  background: var(--blanco);
+  border: 1px solid var(--marca-600);
+  border-radius: var(--radio-sm);
+  box-shadow: var(--sombra-3);
+}
+#lista-prov {
+  width: max(100%, min(560px, calc(100vw - 340px)));
+}
+.desplegable__cab,
+.desplegable__vacio {
+  padding: var(--e1) var(--e3);
+  font-size: var(--fs-xs);
+  color: var(--tinta-500);
+}
+.desplegable__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--e4);
+  padding: var(--e2) var(--e3);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  border-top: 1px solid var(--linea-sutil);
+}
+.desplegable__izq {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--tinta-900);
+}
+/* E-02 · El ratón solo aclara. La marca lateral es del teclado: señala la fila que se añade con Enter (y no depende solo del color de fondo).
+   La de [aria-selected] va después de la de :hover para que gane cuando coinciden. */
+.desplegable__item:hover {
+  background: var(--marca-50);
+}
+.desplegable__item[aria-selected='true'] {
+  background: var(--marca-100);
+  box-shadow: inset 4px 0 0 var(--marca-600);
+}
+.desplegable__dcha {
+  color: var(--tinta-700);
+  white-space: nowrap;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.desplegable__dcha--aviso {
+  color: var(--error-tx);
+  font-weight: 700;
+}
+
+/* ---------- 2. Tabla de líneas, avisos y leyenda ---------- */
+.avisos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--e3);
+}
+.avisos-lista .br-aviso {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e3);
+  margin: 0;
+  padding: var(--e1) var(--e3);
+  line-height: 1.35;
+  border-radius: var(--radio-sm);
+}
+.avisos-lista .br-aviso::before {
+  flex: none;
+  min-width: 52px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+} /* la gravedad también va escrita: no depende solo del color */
+.avisos-lista .br-aviso--alerta::before {
+  content: 'Error';
+}
+.avisos-lista .br-aviso--supuesto::before {
+  content: 'Revisa';
+}
+.avisos-lista .br-aviso--info::before {
+  content: 'Nota';
+}
+#tabla-lineas .br-tabla-wrap {
+  max-height: none;
+} /* una sola barra de desplazamiento, la de la página */
+#tabla-lineas .br-tabla th.num {
+  text-align: right;
+} /* el título se alinea con sus cifras (el motor lo dejaba a la izquierda) */
+#tabla-lineas .br-tabla td:first-child {
+  font-weight: 600;
+  color: var(--tinta-900);
+}
+#tabla-lineas .br-tabla td:nth-child(5) {
+  font-weight: 700;
+  color: var(--tinta-900);
+  font-size: var(--fs-md);
+} /* Total de la línea: el número que importa */
+#tabla-lineas .br-tabla th:nth-child(5) {
+  color: var(--tinta-900);
+}
+#tabla-lineas .br-tabla tr.br-fila-incidencia td {
+  background: var(--aviso-bg);
+}
+#tabla-lineas .br-chip--activo {
+  background: var(--t-mediodia-bg);
+  color: var(--t-mediodia-tx);
+} /* Menjar */
+#tabla-lineas .br-chip--alergeno {
+  background: var(--t-tarde-bg);
+  color: var(--t-tarde-tx);
+  border-color: transparent;
+  border-radius: var(--radio-pill);
+} /* Material: otro tono y otra palabra */
+.acciones-linea {
+  display: flex;
+  gap: var(--e1);
+  justify-content: flex-end;
+}
+.acciones-linea .br-btn {
+  padding: 2px var(--e2);
+  min-height: 30px;
+  font-size: var(--fs-xs);
+  box-shadow: none;
+}
+.br-leyenda {
+  margin-bottom: var(--e1);
+}
+
+/* ---------- 3. Resumen y exportación: el total manda ---------- */
+.resum-cols {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(300px, 1.2fr);
+  gap: var(--e5);
+}
+.tabla-resum {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-md);
+}
+.tabla-resum td {
+  padding: var(--e2) var(--e3);
+  border-bottom: 1px dotted var(--tinta-300);
+  color: var(--tinta-700);
+}
+.tabla-resum td.num {
+  font-weight: 600;
+  color: var(--tinta-900);
+}
+.tabla-resum tr.sub td {
+  background: var(--resultado-cla);
+  color: var(--resultado-osc);
+  font-weight: 700;
+  border-bottom: 0;
+}
+.tabla-resum tr.tot td {
+  background: var(--resultado-osc);
+  color: var(--blanco);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  border-bottom: 0;
+  padding-top: var(--e3);
+  padding-bottom: var(--e3);
+}
+.tabla-resum tr.tot td.num {
+  font-size: var(--fs-2xl);
+  color: var(--blanco);
+  letter-spacing: -0.01em;
+}
+.tabla-resum tr.tot td:first-child {
+  border-radius: var(--radio-sm) 0 0 var(--radio-sm);
+}
+.tabla-resum tr.tot td:last-child {
+  border-radius: 0 var(--radio-sm) var(--radio-sm) 0;
+}
+.tabla-resum tr.mut td {
+  color: var(--resultado-osc);
+  font-style: normal;
+  font-weight: 700;
+  font-size: var(--fs-lg);
+  border-bottom: 0;
+} /* el precio por comensal no es un dato de segunda: es el que se le dice al cliente */
+.tabla-resum tr.mut td.num {
+  color: var(--resultado-osc);
+  font-size: var(--fs-xl);
+}
+.nota-resum {
+  margin: var(--e3) 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+} /* E-01 · nota del redondeo, al pie del resumen */
+#cuadres .br-cuadre__dif {
+  white-space: nowrap;
+  padding-left: var(--e2);
+} /* «670,33 €» no se parte en dos líneas */
+#btn-excel,
+#btn-pdf {
+  min-height: 44px;
+  font-size: var(--fs-md);
+  padding: 0 var(--e5);
+}
+.resum-cols .br-acciones + .br-acciones {
+  padding-top: var(--e3);
+  border-top: 1px solid var(--linea-sutil);
+}
+/* lo que borra queda aparte: en su propia fila, a la derecha y con más aire que entre los demás grupos */
+.resum-cols .br-acciones.acciones-aparte {
+  justify-content: flex-end;
+  margin-top: var(--e5);
+}
+
+/* ---------- 4. Diálogos ---------- */
+.dialogo {
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  padding: 0;
+  width: min(560px, 94vw);
+  color: var(--tinta-900);
+  background: var(--blanco);
+  box-shadow: var(--sombra-3);
+}
+.dialogo::backdrop {
+  background: color-mix(in srgb, var(--tinta-900) 55%, transparent);
+}
+.dialogo__cab {
+  margin: 0;
+  padding: var(--e4) var(--e5);
+  background: var(--tinta-900);
+  color: var(--blanco);
+  font-size: var(--fs-lg);
+}
+.dialogo__cuerpo {
+  padding: var(--e5);
+  max-height: 70vh;
+  overflow: auto;
+}
+.dialogo__pie {
+  display: flex;
+  gap: var(--e2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding: var(--e3) var(--e5) var(--e4);
+  border-top: 1px solid var(--linea);
+  background: var(--superficie-2);
+}
+.dialogo__prod {
+  font-weight: 700;
+  margin-bottom: var(--e1);
+}
+.dialogo__total {
+  font-weight: 700;
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+  color: var(--resultado-osc);
+  margin: var(--e3) 0;
+}
+.dialogo .campo {
+  margin-bottom: var(--e3);
+}
+.historial__fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--e3);
+  padding: var(--e3) 0;
+  border-bottom: 1px solid var(--linea);
+}
+.historial__titulo {
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .rejilla-prod,
+  .resum-cols {
+    grid-template-columns: 1fr;
+  }
+  .rejilla-campos {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- 5. Tiquet del cliente (diseño de exportar_pdf.py) ----------
+   Los colores del documento no son los de la interfaz: viven aquí, en un solo sitio, y el tiquet no usa otros. */
+.tiquet {
+  --tq-papel: var(--blanco);
+  --tq-acento: #1f6f6a;
+  --tq-texto: #22262b;
+  --tq-gris: #5c646c;
+  --tq-marco: #cbd6d5;
+  --tq-sombra: #d9dee1;
+  --tq-guion: #c9d0d4;
+  --tq-caja: #e3efee;
+  --tq-caja-marco: #bcd9d6;
+  width: 100mm;
+  background: var(--tq-papel);
+  border: 0.75pt solid var(--tq-marco);
+  border-radius: 12pt;
+  box-shadow: 4pt 8pt 0 var(--tq-sombra);
+  overflow: hidden;
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--tq-texto);
+}
+.tiquet-pagina {
+  display: flex;
+  justify-content: center;
+  padding: var(--e5) 0 var(--e6);
+  background: var(--superficie-2);
+} /* la hoja sobre la mesa: se ve dónde acaba el papel */
+.tiquet__franja {
+  height: 46pt;
+  background: var(--tq-acento);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12pt 12pt 0 0;
+}
+.tiquet__marca {
+  color: var(--blanco);
+  font-weight: 700;
+  font-size: 15pt;
+  letter-spacing: 3pt;
+  text-transform: uppercase;
+}
+.tiquet__cuerpo {
+  padding: 22pt 30pt 26pt;
+}
+.tiquet__titulo {
+  font-weight: 700;
+  font-size: 14pt;
+  line-height: 18pt;
+  color: var(--tq-acento);
+  text-align: center;
+  margin-bottom: 5pt;
+}
+.tiquet__sub {
+  font-size: 9pt;
+  line-height: 13pt;
+  color: var(--tq-gris);
+  text-align: center;
+}
+.tiquet__sep {
+  border: 0;
+  border-top: 0.5pt dashed var(--tq-guion);
+  height: 0;
+}
+.tiquet__sep--arriba {
+  margin: 18pt 0 12pt;
+}
+.tiquet__sep--medio {
+  margin: 8pt 0 10pt;
+}
+.tiquet__sep--abajo {
+  margin: 9pt 0 0;
+}
+.tiquet__seccion {
+  break-after: avoid;
+  font-weight: 700;
+  font-size: 9pt;
+  line-height: 12pt;
+  color: var(--tq-acento);
+  letter-spacing: 1.2pt;
+  margin: 4pt 0 6pt;
+}
+/* F2-07 · un nombre sin espacios (o un cliente de 120 letras seguidas) se parte en vez de salirse por el borde del papel */
+.tiquet__titulo,
+.tiquet__sub,
+.tiquet__seccion,
+.tiquet__producto {
+  overflow-wrap: anywhere;
+}
+.tiquet__producto {
+  font-size: 10.5pt;
+  line-height: 16pt;
+  margin-bottom: 3pt;
+  break-inside: avoid;
+}
+.tiquet__pax {
+  font-style: italic;
+  font-size: 9pt;
+  line-height: 13pt;
+  color: var(--tq-gris);
+  text-align: center;
+  margin-top: 8pt;
+}
+.tiquet__pax-preu {
+  font-weight: 700;
+  font-size: 9.5pt;
+  line-height: 13pt;
+  text-align: center;
+  margin-top: 3pt;
+}
+.tiquet__total {
+  margin-top: 18pt;
+  background: var(--tq-caja);
+  border: 0.75pt solid var(--tq-caja-marco);
+  border-radius: 8pt;
+  padding: 12pt;
+  text-align: center;
+  break-inside: avoid;
+}
+.tiquet__total-lbl {
+  font-weight: 700;
+  font-size: 8pt;
+  line-height: 11pt;
+  color: var(--tq-acento);
+  letter-spacing: 2pt;
+}
+.tiquet__total-num {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  font-size: 22pt;
+  line-height: 26pt;
+  color: var(--tq-acento);
+  margin-top: 3pt;
+}
+.tiquet__gracies {
+  font-style: italic;
+  font-size: 9pt;
+  line-height: 13pt;
+  color: var(--tq-gris);
+  text-align: center;
+  margin-top: 20pt;
+}
+/* F2-08 · con muchas líneas (200) el TOTAL quedaba al final de una hoja y «Gràcies per confiar en nosaltres» solo en la siguiente.
+   El cierre (PAX, TOTAL, gracias, firma) es un bloque que no se parte: si no cabe entero, pasa entero a la hoja nueva (tiquet-vista.js). */
+.tiquet__cierre {
+  break-inside: avoid;
+}
+.tiquet__firma {
+  font-size: 7pt;
+  line-height: 10pt;
+  color: var(--tq-gris);
+  letter-spacing: 1.5pt;
+  text-align: center;
+  margin-top: 6pt;
+} /* era #A6B4BB: 2,1:1 sobre blanco, casi invisible en papel */
+
+/* ---------- 6. Impresión: solo el tiquet del cliente, A4, a 56 pt del borde superior ---------- */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html,
+  body {
+    background: var(--blanco);
+  }
+  .pagina-escandall .rail,
+  .pagina-escandall .cab,
+  .pagina-escandall .pie-app,
+  .pagina-escandall .pasos,
+  .pagina-escandall .contenido > *:not(#tarjeta-tiquet) {
+    display: none !important;
+  }
+  .pagina-escandall .lienzo {
+    display: block;
+  }
+  .pagina-escandall .contenido {
+    padding: 0;
+    margin: 0;
+    max-width: none;
+  }
+  #tarjeta-tiquet {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  #tarjeta-tiquet .br-tarjeta__cab {
+    display: none !important;
+  }
+  .tiquet-pagina {
+    display: block;
+    padding: 56pt 0;
+    background: var(--blanco);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  /* Un tiquet de más de ~30 productos pasa a una segunda hoja: cada hoja repite el marco y deja los 56 pt de margen arriba y abajo
+     (antes la segunda hoja empezaba pegada al borde del papel, donde la impresora no imprime, y sin marco) */
+  .tiquet,
+  .tiquet__cuerpo {
+    margin: 0 auto;
+    overflow: visible;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+}
+
+/* ---------- 7. Carcasa y portada ---------- */
+/* Portada, «Altres eines»: el estilo base es el de ui.css; aquí solo lo que cambia (menos aire arriba, aire al abrir) */
+.br-otras {
+  margin-top: var(--e5);
+}
+.br-otras[open] > summary {
+  margin-bottom: var(--e3);
+}
+.rail__marca {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+#fecha {
+  white-space: nowrap;
+}
+@media (max-width: 1199px) {
+  .rail__marca {
+    align-items: center;
+  }
+}
+
+/* Portada: la herramienta principal invita a abrirse */
+.modulo__pie {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e2) var(--e4);
+  border-radius: var(--radio-sm);
+  background: var(--marca-600);
+  color: var(--blanco);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.modulo:hover .modulo__pie {
+  background: var(--marca-700);
+}
+@media print {
+  .modulo__pie {
+    display: none;
+  }
+} /* F2-09 · las píldoras «Obrir →» de la portada parecen botones: en papel no hacen nada */
+.contenido > .rejilla {
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+}
+
+/* Generador: tarjetas más juntas (el trabajo cabe en menos pantalla) */
+.pagina-escandall .br-tarjeta {
+  margin-bottom: var(--e4);
+}
+.pagina-escandall .br-tarjeta__cab {
+  padding-top: var(--e2);
+  padding-bottom: var(--e2);
+}
+.tabla-resum tr.tot td.br-celda-traza {
+  text-decoration: none;
+}
+
+/* Generador: el total se ve siempre. Una franja fija arriba, con el total grande y lo demás pequeño; la cabecera deja de ser fija en esta página */
+.pagina-escandall .cab {
+  position: static;
+}
+@media screen {
+  .pagina-escandall .contenido {
+    padding-top: var(--e3);
+  }
+} /* solo en pantalla: al imprimir el tiquet baja 56 pt, ni uno más */
+.pagina-escandall .pasos {
+  margin-bottom: var(--e3);
+}
+.pagina-escandall .paso {
+  padding: var(--e2) var(--e3);
+}
+.paso:disabled {
+  opacity: 1;
+  color: var(--tinta-500);
+} /* el motor lo dejaba al 55 %: ilegible y sin necesidad */
+.paso:disabled .paso__n {
+  background: transparent;
+  border: 1px dashed var(--tinta-400);
+}
+#kpis {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-cab);
+  grid-template-columns: 1.7fr 1fr 1fr 1fr;
+  gap: var(--e3);
+  margin: 0 calc(-1 * var(--e5)) var(--e4);
+  padding: var(--e2) var(--e5);
+  background: var(--fondo);
+  border-bottom: 1px solid var(--linea);
+}
+#kpis .br-kpi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--e3);
+  padding: var(--e2) var(--e4);
+  border-top: 0;
+  border-left: 4px solid var(--tinta-300);
+  box-shadow: none;
+}
+#kpis .br-kpi__etiqueta {
+  flex: 1 0 100%;
+  font-weight: 600;
+}
+#kpis .br-kpi__valor {
+  font-size: var(--fs-2xl);
+  line-height: 1.15;
+}
+#kpis .br-kpi__nota {
+  margin-top: 0;
+}
+#kpis .br-kpi:first-child {
+  background: var(--resultado-osc);
+  border-color: var(--resultado-osc);
+  border-left-color: var(--resultado-barra);
+}
+#kpis .br-kpi:first-child .br-kpi__etiqueta,
+#kpis .br-kpi:first-child .br-kpi__nota {
+  color: var(--resultado-cla);
+}
+#kpis .br-kpi:first-child .br-kpi__valor {
+  color: var(--blanco);
+  font-size: 2.125rem;
+}
+#kpis .br-kpi--alerta {
+  border-left-color: var(--error);
+  background: var(--error-bg);
+}
+@media (max-width: 1200px) {
+  #kpis {
+    margin-left: calc(-1 * var(--e4));
+    margin-right: calc(-1 * var(--e4));
+    padding-left: var(--e4);
+    padding-right: var(--e4);
+  }
+}
+@media (max-width: 900px) {
+  #kpis {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+html {
+  scroll-padding-bottom: 112px;
+} /* F2-10 · al tabular, lo enfocado se sube por encima de donde sale el aviso (esquina inferior derecha, fijo): en ventanas de 600-650 px de alto lo tapaba */
+h2[id^='t-'] {
+  scroll-margin-top: 110px;
+} /* al saltar a un paso, la franja del total no tapa el título */
+.br-select:disabled,
+.br-btn:disabled {
+  cursor: not-allowed;
+}
+/* E-06 · Campo apagado: se ve antes de hacer clic. El de «Producte» nace así hasta elegir proveïdor. Punteado y gris, como los botones apagados.
+   El placeholder es la única pista de qué hacer («tria abans un proveïdor»): un punto más claro que el texto normal, pero legible (3,4:1; un control apagado está exento de AA). */
+.br-input:disabled,
+.br-input:disabled:hover {
+  background: var(--superficie-2);
+  color: var(--tinta-400);
+  border: 1px dashed var(--tinta-400);
+  cursor: not-allowed;
+}
+.br-input:disabled::placeholder {
+  color: var(--tinta-400);
+}
+
+/* ---------- 8. Foco y contraste  ----------
+   Foco: lo da el motor (contorno de 3 px en css/ui.css). Aquí solo dos excepciones propias de esta app. */
+.dialogo__cab:focus-visible {
+  outline: none;
+} /* el título del diálogo recibe el foco al abrirse; no es un control */
+.br-input:focus-visible {
+  background: var(--blanco);
+} /* un campo en error (con su fondo de error) pasa a blanco mientras se escribe en él */
+
+/* Contraste AA: textos pequeños que el motor deja por debajo de 4,5:1 */
+.br-input::placeholder,
+.br-textarea::placeholder {
+  color: var(--tinta-500);
+}
+.paso__tx span {
+  color: var(--tinta-500);
+}
+.paso[aria-current='step'] .paso__n {
+  background: var(--acento-osc);
+}
+.rail__grupo,
+.rail__pie,
+.rail__pie span {
+  color: var(--texto-sobre-oscuro);
+} /* el token NOMBRADO para texto sobre el rail oscuro (#AEB4BB), el mismo en las tres apps: contrasta 7,2:1 contra el azul más claro del degradado del rail, donde --marca-300 daba 6,5:1 */
+/* E-09 · Firma del autor, al pie del rail. El texto hereda el color de .rail__pie (`var(--texto-sobre-oscuro)`, línea de arriba).
+   La marca es un SVG en línea que usa currentColor, así que hereda ese color. */
+.rail__firma {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--e2);
+  letter-spacing: 0.14em;
+  font-weight: 600;
+}
+.firma-marca {
+  height: 14px;
+  width: auto;
+  flex: none;
+}
+.br-btn:disabled,
+.btn:disabled {
+  opacity: 1;
+  background: var(--superficie-2);
+  color: var(--tinta-500);
+  border: 1px dashed var(--tinta-400);
+  box-shadow: none;
+} /* desactivado = punteado y gris, legible (antes: azul al 50 %, 2,9:1) */
+.br-btn--primario:disabled {
+  background: var(--superficie-2);
+  color: var(--tinta-500);
+  border-color: var(--tinta-400);
+}
+
+/* ---------- 9. Activació de producte (F-2c) ----------
+   Solo lo que esta pantalla necesita y el resto de la hoja no tiene. Mismos tokens que el generador; ningún color suelto.
+   Las primeras reglas repiten las del generador para `.pagina-escandall` (cabecera, tarjetas y pasos más juntos) sin tocar esas líneas:
+   `.pagina-escandall` además esconde todo al imprimir menos el tiquet, y aquí no hay tiquet. */
+.pagina-activacio .br-tarjeta {
+  margin-bottom: var(--e4);
+}
+.pagina-activacio .br-tarjeta__cab {
+  padding-top: var(--e2);
+  padding-bottom: var(--e2);
+}
+.pagina-activacio .cab {
+  position: static;
+}
+@media screen {
+  .pagina-activacio .contenido {
+    padding-top: var(--e3);
+  }
+}
+.pagina-activacio .pasos {
+  margin-bottom: var(--e3);
+}
+.pagina-activacio .paso {
+  padding: var(--e2) var(--e3);
+}
+
+.rejilla-act1 {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(260px, 1.6fr);
+  gap: var(--e3);
+  align-items: start;
+}
+.rejilla-act2 {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) auto minmax(230px, 1.4fr);
+  gap: var(--e4);
+  align-items: start;
+}
+.campo--accio {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.campo--accio legend {
+  padding: 0;
+  margin-bottom: var(--e1);
+}
+.campo--accio .br-fila {
+  gap: var(--e4);
+  min-height: 36px;
+}
+.campo--accio .check {
+  min-height: 36px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* La ficha del producto: lo que dice la tarifa, en el verde de «lo que sale de la tarifa» (igual que el precio en el generador) */
+#ficha:not(.oculto) {
+  margin-top: var(--e3);
+  padding: var(--e3) var(--e4);
+  border-left: 4px solid var(--resultado);
+  border-radius: 0 var(--radio-sm) var(--radio-sm) 0;
+  background: var(--resultado-cla);
+}
+.ficha__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--e3) var(--e5);
+  margin: 0;
+}
+.ficha__item dt {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--resultado-osc);
+}
+.ficha__item dd {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--tinta-900);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#ficha .br-aviso {
+  margin: var(--e3) 0 0;
+}
+.resum-act .ficha__item dt {
+  color: var(--tinta-500);
+}
+.resum-act > .mut {
+  margin: 0;
+}
+
+/* La ronda: nombre y código en la misma celda, el precio 0 marcado en ámbar con su palabra */
+#tabla-ronda .br-tabla-wrap {
+  max-height: none;
+}
+#tabla-ronda .br-tabla td {
+  vertical-align: top;
+}
+#tabla-ronda .br-tabla td.celda-doble {
+  max-width: 320px;
+}
+#tabla-ronda .br-tabla td:nth-child(4),
+#tabla-ronda .br-tabla td:nth-child(5) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#tabla-ronda .br-tabla tr.br-fila-incidencia td {
+  background: var(--aviso-bg);
+}
+.celda-doble__nom {
+  display: block;
+  font-weight: 600;
+  color: var(--tinta-900);
+  overflow-wrap: anywhere;
+}
+.celda-doble__cod {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--tinta-500);
+  font-variant-numeric: tabular-nums;
+}
+#avisos-ronda:not(:empty) {
+  margin-top: var(--e3);
+}
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .rejilla-act1,
+  .rejilla-act2 {
+    grid-template-columns: 1fr;
+  }
+}

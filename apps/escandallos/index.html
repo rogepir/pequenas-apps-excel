@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Escandalls · Inici</title>
+    <link rel="stylesheet" href="css/brigada.css" />
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/ui.css" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body class="app app--escandalls">
+    <a class="saltar" href="#contenido">Salta al contingut</a>
+    <aside class="rail">
+      <div class="rail__marca">
+        <div class="rail__app"><b>Escandalls</b><span>Versió de demostració</span></div>
+      </div>
+      <nav class="rail__nav" aria-label="Eines">
+        <div class="rail__grupo">Treball</div>
+        <a class="rail__item" href="index.html" aria-current="page" title="Portada" aria-label="Portada"
+          ><span data-ico="casa"></span><span>Portada</span></a
+        >
+        <a
+          class="rail__item"
+          href="modulos/escandall.html"
+          title="Generador d&#x27;escandalls"
+          aria-label="Generador d&#x27;escandalls"
+          ><span data-ico="calculadora"></span><span>Generador d&#x27;escandalls</span></a
+        >
+        <a
+          class="rail__item"
+          href="modulos/activacio.html"
+          title="Activació de producte"
+          aria-label="Activació de producte"
+          ><span data-ico="caja"></span><span>Activació de producte</span></a
+        >
+        <div class="rail__grupo">Consulta</div>
+        <a class="rail__item" href="pruebas/pruebas.html" title="Proves" aria-label="Proves"
+          ><span data-ico="ok"></span><span>Proves</span></a
+        >
+      </nav>
+      <div class="rail__pie">
+        <div class="rail__sinred">
+          <span data-ico="sinRed" data-ico-clase="ico ico--sm"></span><span>Sense connexió</span>
+        </div>
+        <div class="rail__firma">
+          <svg class="firma-marca" viewBox="0 0 118 108" aria-hidden="true">
+            <g
+              transform="translate(4,4)"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="17"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9.5,5 V95" />
+              <path d="M9.5,13 H33 A20,20 0 0 1 33,53 H11" />
+              <path d="M29,53 L54,95" />
+              <path d="M57.5,5 V95" />
+              <path d="M57.5,13 H81 A20,20 0 0 1 81,53 H59" />
+              <path d="M77,53 L102,95" />
+            </g></svg
+          ><span>MOTOR RR</span>
+        </div>
+        <span>Brigada Web v2 · 2026</span>
+      </div>
+    </aside>
+
+    <div class="lienzo">
+      <header class="cab">
+        <div class="cab__titulo">
+          <div class="cab__migas"><span>Escandalls</span></div>
+          <h1>Portada</h1>
+        </div>
+        <div class="cab__acciones">
+          <span class="chip chip--neutro chip--punto">Dades només en aquest PC</span>
+        </div>
+      </header>
+
+      <main class="contenido" id="contenido">
+        <div class="portada-cab">
+          <div>
+            <h2 id="salutacio">Bon dia</h2>
+            <p id="fecha-llarga"></p>
+          </div>
+        </div>
+
+        <div class="cifras" id="cifres" aria-live="polite"></div>
+
+        <h2 class="seccion__titulo">Eines</h2>
+        <div class="rejilla">
+          <a class="modulo" href="modulos/escandall.html">
+            <span class="modulo__ico" data-ico="calculadora" data-ico-clase="ico ico--lg"></span>
+            <h3>Generador d&#x27;escandalls</h3>
+            <p>
+              Munta el pressupost d&#x27;un esdeveniment: productes de la tarifa, mà d&#x27;obra i benefici.
+              Genera l&#x27;Excel intern i el tiquet del client.
+            </p>
+            <span class="modulo__pie"
+              >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+            ></span>
+          </a>
+          <a class="modulo" href="modulos/activacio.html">
+            <span class="modulo__ico" data-ico="caja" data-ico-clase="ico ico--lg"></span>
+            <h3>Activació de producte</h3>
+            <p>
+              Prepara l&#x27;Excel per demanar que s&#x27;activi o es retiri un producte: tria els productes
+              de la tarifa, les dates i el centre. Fins a 20 per ronda.
+            </p>
+            <span class="modulo__pie"
+              >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+            ></span>
+          </a>
+        </div>
+
+        <details class="br-otras">
+          <summary>Altres eines</summary>
+          <div class="rejilla">
+            <a class="modulo" href="pruebas/pruebas.html">
+              <span class="modulo__ico" data-ico="ok" data-ico-clase="ico ico--lg"></span>
+              <h3>Proves de les regles</h3>
+              <p>Casos de prova automàtics. Han de sortir tots en verd.</p>
+              <span class="modulo__pie"
+                >Obrir <span data-ico="flecha" data-ico-clase="ico ico--sm"></span
+              ></span>
+            </a>
+          </div>
+        </details>
+      </main>
+
+      <footer class="pie-app">
+        Tot s'executa en aquest ordinador: no s'envia res a Internet. Consulta docs/ per a instruccions i
+        limitacions.
+      </footer>
+    </div>
+
+    <script src="js/brigada.js"></script>
+    <script src="js/iconos.js"></script>
+    <script src="js/inicio.js"></script>
+  </body>
+</html>

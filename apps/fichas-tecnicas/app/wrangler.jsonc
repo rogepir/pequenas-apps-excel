@@ -1,0 +1,16 @@
+{
+  // Publicación en Cloudflare (Workers con archivos estáticos). La app es una SPA: toda ruta desconocida sirve index.html.
+  // Aquí no hay cuentas, dominios ni contraseñas: `wrangler deploy` usa la cuenta con la que hayas iniciado sesión
+  // y la contraseña de acceso es un secreto aparte (ver README: CLAVE_ACCESO).
+  "name": "fichas-tecnicas-demo",
+  "compatibility_date": "2026-11-04",
+  "main": "./worker/index.js", // pide la contraseña antes de servir nada
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application",
+  },
+  "workers_dev": true,
+  "preview_urls": false, // sin direcciones de vista previa extra: cada una sería otra puerta pública a los datos
+}

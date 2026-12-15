@@ -1,0 +1,8 @@
+lib/
+node_modules/
+*.xlsx
+*.png
+apps/*/demo/*.md
+apps/*/demo/esperado.json
+apps/fichas-tecnicas/app/package-lock.json
+apps/fichas-tecnicas/app/src/datos/

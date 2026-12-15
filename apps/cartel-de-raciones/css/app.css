@@ -1,0 +1,293 @@
+/* Racions Menjador · ampliación de Brigada Web (solo esta app). Tipografía Poppins: copia local en lib/poppins (SIL OFL). */
+@font-face {
+  font-family: 'Poppins';
+  src: url('../lib/poppins/Poppins-Regular.woff') format('woff');
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Poppins-Medium';
+  src: url('../lib/poppins/Poppins-Medium.woff') format('woff');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Poppins-SemiBold';
+  src: url('../lib/poppins/Poppins-SemiBold.woff') format('woff');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Poppins-Bold';
+  src: url('../lib/poppins/Poppins-Bold.woff') format('woff');
+  font-display: block;
+}
+
+/* Las medidas del cartel se calculan sin kerning (como el original): el navegador no debe aplicarlo */
+.cartel-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--linea);
+  background: var(--blanco);
+}
+.cartel-svg text {
+  font-kerning: none;
+  font-variant-ligatures: none;
+  text-rendering: geometricPrecision;
+}
+
+.cartel-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e5);
+}
+.cartel-col h3 {
+  margin-bottom: var(--e3);
+}
+.fila-plat,
+.cab-plats {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 6rem;
+  gap: var(--e2);
+  margin-bottom: var(--e2);
+}
+.cab-plats {
+  margin-bottom: var(--e1);
+}
+.fila-plat .br-select {
+  padding-left: var(--e2);
+  padding-right: var(--e1);
+  cursor: pointer;
+} /* «Triar» abre la lista de raciones habituales: se ve como lo que es */
+.etiqueta-campo {
+  font-size: var(--fs-xs);
+  color: var(--tinta-500);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.avisos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  margin-bottom: var(--e3);
+}
+.avisos-lista .br-aviso {
+  margin: 0;
+}
+.cartel-vista {
+  max-width: 960px;
+}
+#tarjeta-cartel > .cartel-vista {
+  margin-left: auto;
+  margin-right: auto;
+} /* el motor da 16 px a cada lado de todo hijo de tarjeta; aquí se centra */
+.tarea-pre {
+  white-space: pre-line;
+}
+
+@media (max-width: 800px) {
+  .cartel-cols {
+    grid-template-columns: 1fr;
+  }
+}
+/* móvil: el plato ocupa su fila entera; ración y «Triar» debajo, a pares (en 375 px las tres cajas en línea no caben) */
+@media (max-width: 560px) {
+  .fila-plat {
+    grid-template-columns: minmax(0, 1fr) 6rem;
+    margin-bottom: var(--e3);
+  }
+  .fila-plat > :first-child {
+    grid-column: 1 / -1;
+  }
+  .cab-plats {
+    display: none;
+  }
+}
+
+/* Impresión: solo el cartel, A4 apaisado a sangre (el diálogo del navegador permite "Guardar como PDF") */
+@media print {
+  /* El A4 apaisado a sangre es solo del cartel: Gramatges, Proves y Portada usan la hoja vertical del motor (ui.css, @media print). */
+  @page cartel {
+    size: 297mm 210mm;
+    margin: 0;
+  }
+  .pagina-cartel {
+    page: cartel;
+  }
+  html:has(.pagina-cartel),
+  .pagina-cartel {
+    background: var(--blanco);
+    height: 210mm;
+    overflow: hidden;
+  }
+  .pagina-cartel .rail,
+  .pagina-cartel .cab,
+  .pagina-cartel .pie-app,
+  .pagina-cartel .pasos,
+  .pagina-cartel .contenido > *:not(#tarjeta-cartel) {
+    display: none !important;
+  }
+  .pagina-cartel .lienzo {
+    display: block;
+  }
+  .pagina-cartel .contenido {
+    padding: 0;
+    margin: 0;
+    max-width: none;
+  }
+  #tarjeta-cartel {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  #tarjeta-cartel .br-tarjeta__cab,
+  #tarjeta-cartel .tarjeta__cab,
+  #tarjeta-cartel .no-imprimir {
+    display: none !important;
+  }
+  .cartel-vista {
+    max-width: none;
+  }
+  #tarjeta-cartel > .cartel-vista {
+    margin: 0;
+  } /* sin esto el cartel salía 4 mm a la derecha: franja blanca a la izquierda y banda cortada a la derecha */
+  .cartel-svg {
+    width: 297mm;
+    height: 209.9mm;
+    border: 0;
+  }
+}
+
+/* Portada: herramientas secundarias plegadas al pie. El estilo base es el de ui.css; aquí solo lo que cambia: menos aire arriba y aire al abrir */
+.br-otras {
+  margin-top: var(--e5);
+}
+.br-otras[open] > summary {
+  margin-bottom: var(--e3);
+}
+
+/* ---------- Diseño v2: ajustes de la carcasa (rail con el logo encima del nombre, fecha, etc.) ---------- */
+.rail__marca {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+#fecha {
+  white-space: nowrap;
+}
+#fecha:empty {
+  display: none;
+}
+@media (max-width: 1199px) {
+  .rail__marca {
+    align-items: center;
+  }
+}
+
+/* Carga del Excel de rotación en curso: la zona lo dice y no admite otro archivo hasta acabar */
+.br-drop--ocupada {
+  border-color: var(--acento);
+  background: var(--acento-cla);
+  color: var(--acento-tx);
+  pointer-events: none;
+}
+/* el cursor de espera tiene que ir en un elemento que SÍ reciba ratón: la zona de carga lo tiene apagado */
+.contenido:has(.br-drop--ocupada) {
+  cursor: progress;
+}
+/* mientras se lee, dos líneas de esqueleto donde saldrá «Setmana N · Dia»; no alargan la fila (2 × 12 px + 8 px de hueco) */
+.esq-rotacio {
+  display: block;
+  width: 14rem;
+}
+.esq-rotacio .esqueleto {
+  display: block;
+  margin-bottom: var(--e2);
+}
+.esq-rotacio .esqueleto:last-child {
+  width: 60%;
+  margin-bottom: 0;
+}
+
+/* ---------- R.2 · Diseño sencillo: foco, contraste, jerarquía ---------- */
+
+/* El foco visible (contorno de 3 px, blanco sobre el rail y el enlace «saltar») ya lo da el motor, en css/ui.css: aquí no se toca. */
+
+/* Contraste AA (medido): textos pequeños que el motor deja por debajo de 4,5:1 */
+.br-input::placeholder,
+.br-textarea::placeholder {
+  color: var(--tinta-500);
+}
+.paso__tx span {
+  color: var(--tinta-500);
+}
+.paso[aria-current='step'] .paso__n {
+  background: var(--acento-osc);
+}
+.rail__grupo,
+.rail__pie {
+  color: var(--texto-sobre-oscuro);
+} /* el token NOMBRADO para texto sobre el rail oscuro (#B7D3D0): contrasta bien contra el verde más claro del degradado del rail */
+/* Firma del autor, al pie del rail. El texto hereda el color de .rail__pie; la marca lleva ese mismo color escrito dentro de img/firma-rr.svg.
+   El motor ya esconde el texto bajo 1200 px (queda solo la marca) y el pie entero bajo 860 px (ui.css). No sale en el cartel impreso: ahí el rail se oculta. */
+.rail__firma {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--e2);
+  letter-spacing: 0.14em;
+  font-weight: 600;
+}
+.firma-marca {
+  height: 14px;
+  width: auto;
+  flex: none;
+} /* el color va escrito en el SVG (#B7D3D0 = var(--texto-sobre-oscuro)): un SVG cargado con <img> no hereda currentColor y la marca saldria negra */
+
+/* Al saltar a un paso, la cabecera fija no tapa el título de la tarjeta */
+h2[id^='t-'] {
+  scroll-margin-top: calc(var(--cab-alto) + var(--e5));
+}
+
+/* Portada: las herramientas en las mismas dos columnas que las cifras de arriba */
+.contenido > .rejilla {
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+}
+
+/* Cartel: lo opcional (rotación) no puede empujar los plats fuera de la pantalla */
+.pagina-cartel .br-drop {
+  padding: var(--e4) var(--e5);
+}
+.br-tarjeta > p.mut {
+  margin-top: var(--e3);
+  margin-bottom: var(--e3);
+}
+#sel-setmana {
+  min-width: 5rem;
+}
+.br-select:disabled,
+.br-btn:disabled {
+  cursor: not-allowed;
+}
+.br-select:disabled {
+  opacity: 0.6;
+  background: var(--superficie-2);
+}
+
+/* Tablas de consulta: una sola barra (la de la página) y la cabecera pegada bajo la cabecera de la app.
+   overflow:visible es imprescindible: con overflow:auto el th se pega a un contenedor que no se mueve. */
+.br-tabla-wrap {
+  max-height: none;
+  overflow: visible;
+}
+.br-tabla th {
+  top: calc(var(--cab-alto) + var(--e2));
+} /* la cabecera mide 60 px como mínimo y con su contenido llega a ~68: el th queda justo debajo */
+@media (max-width: 860px) {
+  .br-tabla-wrap {
+    overflow-x: auto;
+  }
+  .br-tabla th {
+    top: 0;
+  }
+} /* pantalla estrecha: la cabecera deja de ser fija (ui.css), así que no hay bajo qué pegarse; la tabla vuelve a desplazarse de lado en su caja en vez de ensanchar la página */

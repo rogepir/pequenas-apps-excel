@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gramatges · Racions Menjador</title>
+    <link rel="stylesheet" href="../css/brigada.css" />
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/ui.css" />
+    <link rel="stylesheet" href="../css/app.css" />
+  </head>
+  <body class="app app--racions">
+    <a class="saltar" href="#contenido">Salta al contingut</a>
+    <aside class="rail">
+      <div class="rail__marca">
+        <div class="rail__app"><b>Racions Menjador</b><span>Centro Demo</span></div>
+      </div>
+      <nav class="rail__nav" aria-label="Eines">
+        <div class="rail__grupo">Treball</div>
+        <a class="rail__item" href="../index.html"><span data-ico="casa"></span><span>Portada</span></a>
+        <a class="rail__item" href="../modulos/cartel.html"
+          ><span data-ico="documento"></span><span>Cartell de racions</span></a
+        >
+        <div class="rail__grupo">Consulta</div>
+        <a class="rail__item" href="../modulos/gramatges.html" aria-current="page"
+          ><span data-ico="balanza"></span><span>Gramatges</span></a
+        >
+        <a class="rail__item" href="../pruebas/pruebas.html"
+          ><span data-ico="ok"></span><span>Proves</span></a
+        >
+      </nav>
+      <div class="rail__pie">
+        <div class="rail__sinred">
+          <span data-ico="sinRed" data-ico-clase="ico ico--sm"></span><span>Sense connexió</span>
+        </div>
+        <div class="rail__firma">
+          <img class="firma-marca" src="../img/firma-rr.svg" alt="" /><span>MOTOR RR</span>
+        </div>
+        <span>Brigada Web v2 · 2026</span>
+      </div>
+    </aside>
+
+    <div class="lienzo">
+      <header class="cab">
+        <div class="cab__titulo">
+          <div class="cab__migas">
+            <a href="../index.html">Racions Menjador</a><span>›</span><span>Gramatges</span>
+          </div>
+          <h1 id="cab-titol">Gramatges</h1>
+        </div>
+        <div class="cab__acciones">
+          <span class="chip chip--neutro" id="fecha"></span>
+        </div>
+      </header>
+
+      <main class="contenido" id="contenido">
+        <section class="br-tarjeta" aria-labelledby="t-gen">
+          <div class="br-tarjeta__cab tarjeta__cab"><h2 id="t-gen">Gramatges genèrics</h2></div>
+          <p class="mut">Quantitat en cru per persona, per a la cuina.</p>
+          <div id="tab-generics"></div>
+        </section>
+        <section class="br-tarjeta" aria-labelledby="t-cal">
+          <div class="br-tarjeta__cab tarjeta__cab"><h2 id="t-cal">Gramatges calculats</h2></div>
+          <p class="mut">Equivalència en cullerades; és la ració que va al cartell.</p>
+          <div id="tab-calculats"></div>
+        </section>
+      </main>
+
+      <footer class="pie-app">Dades fixes i orientatives. Es consulten, no s'editen.</footer>
+    </div>
+    <script src="../js/brigada.js"></script>
+    <script src="../js/iconos.js"></script>
+    <script src="../datos/gramatges.js"></script>
+    <script src="gramatges.js"></script>
+  </body>
+</html>

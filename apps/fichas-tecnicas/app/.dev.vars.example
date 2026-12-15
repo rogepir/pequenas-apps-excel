@@ -1,0 +1,3 @@
+# Para probar el worker en local: copia este archivo como .dev.vars (no se sube a git).
+# En una publicación real el secreto se crea con: npx wrangler secret put CLAVE_ACCESO
+CLAVE_ACCESO=demo

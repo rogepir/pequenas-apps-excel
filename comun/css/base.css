@@ -1,0 +1,329 @@
+/*
+ * Estilo común de todas las apps (colores del sistema «Brigada»).
+ * Cada app solo añade en su propio css/app.css lo que es exclusivo de ella.
+ */
+:root {
+  --grafito: #22262b;
+  --gris: #5c646c;
+  --gris-200: #e1e4e7;
+  --gris-100: #e9ecee;
+  --gris-50: #f4f6f7;
+  --teal: #1f6f6a;
+  --teal-osc: #174f4b;
+  --teal-cl: #e3efee;
+  --ambar: #b07a12;
+  --ent-bg: #eaf2fb;
+  --ent-tx: #1d4f91;
+  --ent-bd: #b9d0ec;
+  --alerta-bg: #fbe4e1;
+  --alerta-tx: #9b2c20;
+  --radio: 10px;
+  font-family:
+    'Aptos',
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  color: var(--grafito);
+  background: var(--gris-50);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  line-height: 1.45;
+}
+.oculto {
+  display: none !important;
+}
+
+.banda {
+  background: var(--grafito);
+  color: #fff;
+  padding: 22px clamp(16px, 4vw, 48px);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.banda h1 {
+  margin: 0;
+  font-size: 1.9rem;
+  letter-spacing: -0.01em;
+}
+.banda p {
+  margin: 4px 0 0;
+  color: #aeb4bb;
+}
+.etiqueta-demo {
+  font-size: 0.75rem;
+  border: 1px solid #5c646c;
+  color: #d6dade;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px clamp(12px, 3vw, 32px) 40px;
+  display: grid;
+  gap: 20px;
+}
+.paso {
+  background: #fff;
+  border-radius: var(--radio);
+  padding: 22px clamp(16px, 3vw, 28px);
+  border: 1px solid var(--gris-200);
+}
+.paso h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.paso-num {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  font-size: 0.9rem;
+}
+.ayuda {
+  color: var(--gris);
+  margin: 6px 0 14px;
+  font-size: 0.92rem;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.btn {
+  font: inherit;
+  font-size: 0.92rem;
+  border: 1px solid var(--gris-200);
+  background: #fff;
+  color: var(--grafito);
+  padding: 9px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-block;
+}
+.btn:hover {
+  border-color: var(--grafito);
+}
+.btn.principal {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+.btn.principal:hover {
+  background: var(--teal-osc);
+}
+.btn.discreto {
+  color: var(--gris);
+  border-color: transparent;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.soltar {
+  border: 1.5px dashed var(--gris-200);
+  border-radius: 8px;
+  padding: 14px;
+  text-align: center;
+  color: var(--gris);
+  font-size: 0.88rem;
+}
+.soltar.activa {
+  border-color: var(--teal);
+  background: var(--teal-cl);
+  color: var(--teal-osc);
+}
+
+.informe {
+  margin-top: 14px;
+  background: var(--teal-cl);
+  border-radius: 8px;
+  padding: 14px 18px;
+}
+.informe-titulo {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--teal-osc);
+}
+.informe-lista {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.92rem;
+}
+.informe-lista strong {
+  color: var(--teal-osc);
+}
+.informe-final {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+.informe-error {
+  margin: 0;
+  color: var(--alerta-tx);
+  font-weight: 600;
+}
+
+.rejilla-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 10px 0 18px;
+}
+label {
+  font-size: 0.8rem;
+  color: var(--gris);
+  display: grid;
+  gap: 4px;
+}
+input,
+select {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ent-tx);
+  background: var(--ent-bg);
+  border: 1px solid var(--ent-bd);
+  border-radius: 6px;
+  padding: 7px 9px;
+  width: 100%;
+}
+input:disabled {
+  opacity: 0.5;
+}
+
+.tabla-contenedor {
+  overflow-x: auto;
+}
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  min-width: 720px;
+}
+.tabla th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--grafito);
+  background: var(--gris-100);
+  border-bottom: 2px solid var(--grafito);
+  padding: 8px;
+}
+.tabla td {
+  border-bottom: 1px solid #eef0f2;
+  padding: 6px 8px;
+  vertical-align: middle;
+}
+.tabla .num {
+  text-align: right;
+}
+.tabla input {
+  width: 100px;
+  text-align: right;
+  padding: 5px 7px;
+}
+.tabla select {
+  width: 110px;
+  padding: 5px 7px;
+}
+.tenue {
+  color: var(--gris);
+}
+.vacio {
+  color: var(--gris);
+  text-align: center;
+  padding: 18px;
+  margin: 0;
+}
+.avisos {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.avisos li {
+  background: var(--alerta-bg);
+  color: var(--alerta-tx);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 0.88rem;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.kpi {
+  background: var(--gris-50);
+  border-top: 3px solid var(--teal);
+  padding: 10px 14px;
+  border-radius: 0 0 8px 8px;
+  display: grid;
+  gap: 2px;
+}
+.kpi span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gris);
+}
+.kpi strong {
+  font-size: 1.5rem;
+}
+.kpi.destacado {
+  background: var(--teal);
+  color: #fff;
+}
+.kpi.destacado span {
+  color: var(--teal-cl);
+}
+.desglose {
+  color: var(--gris);
+  font-size: 0.9rem;
+  margin: 0 0 6px;
+}
+
+.pie {
+  text-align: center;
+  color: var(--gris);
+  font-size: 0.8rem;
+  padding: 0 16px 28px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm;
+  }
+  .no-imprimir {
+    display: none !important;
+  }
+}

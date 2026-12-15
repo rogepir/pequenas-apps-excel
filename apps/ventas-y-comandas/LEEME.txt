@@ -1,0 +1,3 @@
+﻿Motor RR: fes doble clic a «index.html» d'aquesta carpeta i s'obre al navegador.
+No cal instal·lar res ni tenir connexió a Internet. Tot el que necessita és dins d'aquesta carpeta: no en treguis ni en moguis cap subcarpeta.
+Els Excel d'entrada els tries tu des de la pantalla (amb el selector o arrossegant-los); els resultats es descarreguen des del navegador.

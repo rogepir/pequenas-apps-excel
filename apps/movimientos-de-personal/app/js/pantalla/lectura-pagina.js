@@ -8,7 +8,7 @@
 (function (raiz) {
   'use strict';
 
-  const { orientacion, lecturaPaginas, rescates, cajas } = raiz.App;
+  const { orientacion, lecturaPaginas, rescates, rescateNumero, cajas, hojaConVarios } = raiz.App;
   const { imagenOcr, motorOcr, ayudas } = raiz.App.pantalla;
 
   const MENSAJE = Object.freeze({
@@ -17,8 +17,11 @@
     leyendo: 'Leyendo…',
     banda: 'Releyendo la zona de lectura (MRZ) ampliada…',
     franja: (numero, total) => `Releyendo la página ampliada, franja ${numero} de ${total}…`,
+    parte: (numero, total) => `La hoja trae varios documentos: leyendo la parte ${numero} de ${total}…`,
+    numero: 'Releyendo ampliado el número de la calle…',
   });
-  const RESCATE = Object.freeze({ MRZ: 'mrz', FRANJAS: 'franjas' });
+  const RESCATE = Object.freeze({ MRZ: 'mrz', FRANJAS: 'franjas', HOJA: 'hoja', NUMERO: 'numero' });
+  const ESCALA_DE_UNA_PARTE = 1; // cada trozo se lee a su tamaño, como si llegara en su propio archivo
 
   /**
    * @typedef {object} Contexto
@@ -53,6 +56,7 @@
     const palabras = lectura.palabras.map((palabra) => ({
       texto: palabra.texto,
       caja: rescates.enPagina(palabra.caja, recorte, escala),
+      confianza: palabra.confianza,
     }));
     return { texto: lectura.texto, palabras };
   }
@@ -102,6 +106,32 @@
     );
   }
 
+  /**
+   * Si al domicilio le falta el número de la calle, relee ampliado solo ese trozo. Lo releído reemplaza lo leído en esa
+   * fila (no se añade a ello) y solo vale si empieza igual que lo que había; entonces se lee de nuevo el domicilio.
+   */
+  async function rescatarNumero(resultado, preparada, contexto, origen) {
+    const zona = rescates.zonaDelNumero(
+      resultado.lectura,
+      resultado.palabras,
+      preparada.ancho,
+      preparada.alto,
+    );
+    if (!zona) return resultado;
+    contexto.decir(MENSAJE.numero);
+    const trozo = await leerTrozo(preparada, zona.recorte, contexto);
+    const palabras = rescateNumero.completar(resultado.palabras, zona, trozo.palabras);
+    if (!palabras) return resultado;
+    const releida = lecturaPaginas.leer(preparada.texto, ayudas.hoy(), { ...origen, palabras });
+    const lectura = rescates.conDomicilio(resultado.lectura, releida);
+    if (lectura === resultado.lectura) return resultado;
+    return {
+      lectura: { ...lectura, cajas: cajas.deLaPagina(palabras, lectura) },
+      palabras,
+      rescates: [...resultado.rescates, RESCATE.NUMERO],
+    };
+  }
+
   /** Aplica los rescates que pide la lectura (solo si faltan datos). */
   async function rescatar(resultado, preparada, contexto) {
     const plan = rescates.planDe(resultado.lectura);
@@ -113,15 +143,45 @@
   }
 
   /**
+   * Si la hoja trae varios documentos (las dos caras en la misma hoja), lee cada trozo como si fuera su propio
+   * archivo. Devuelve la lectura de la primera parte, con las demás en `masTrozos`; null si la hoja se queda
+   * entera: no hay prueba de que sean varios, se canceló o, partida, se lee peor.
+   */
+  async function partirHoja(entera, mejor, contexto, ubicacion) {
+    const zonas = hojaConVarios.proponer({
+      tipo: entera.lectura.tipo,
+      ancho: mejor.ancho,
+      alto: mejor.alto,
+      palabras: mejor.palabras,
+    });
+    if (!zonas) return null;
+    const partes = [];
+    for (const [i, zona] of zonas.entries()) {
+      contexto.decir(MENSAJE.parte(i + 1, zonas.length));
+      const trozo = await imagenOcr.recortar(mejor.imagen, zona, ESCALA_DE_UNA_PARTE);
+      const leida = await leer(trozo, contexto, { ...ubicacion, trozo: i + 1 }, { partir: false });
+      if (!leida || contexto.cancelada()) return null;
+      partes.push({ ...leida, rescates: [RESCATE.HOJA, ...leida.rescates] });
+    }
+    const lecturas = partes.map(({ texto, palabras }) => ({ texto, palabras }));
+    if (!hojaConVarios.leeMejorPartida({ texto: mejor.texto, palabras: mejor.palabras }, lecturas))
+      return null;
+    return { ...partes[0], masTrozos: partes.slice(1) };
+  }
+
+  /**
    * Lee una imagen (un Blob o File) y la rescata si hace falta.
    * @param {Blob} fuente
    * @param {Contexto} contexto
    * @param {{archivo: number, pagina: number}} ubicacion  de qué archivo y página viene (cuentan desde 1)
-   * @returns {Promise<{lectura: object, palabras: object[], imagen: Blob, rescates: string[]}|null>}
-   *   `imagen` es la foto ya girada y enderezada (de ahí salen los recortes); null si se canceló.
+   * @param {{partir?: boolean}} [opciones]  `partir: false` no busca varios documentos en la imagen (es ya un trozo)
+   * @returns {Promise<{lectura: object, palabras: object[], imagen: Blob, texto: string, rescates: string[],
+   *   masTrozos?: object[]}|null>}
+   *   `imagen` es la foto ya girada y enderezada (de ahí salen los recortes); null si se canceló. Si la hoja
+   *   trae varios documentos, el resultado es el de la primera parte y `masTrozos` son los de las demás.
    *   Rechaza con un Error cuyo mensaje es la frase para la persona.
    */
-  async function leer(fuente, contexto, ubicacion) {
+  async function leer(fuente, contexto, ubicacion, { partir = true } = {}) {
     let imagen;
     try {
       imagen = await imagenOcr.abrir(fuente);
@@ -136,8 +196,13 @@
       const origen = { ...ubicacion, palabras: mejor.palabras, ancho: mejor.ancho, alto: mejor.alto };
       const lectura = lecturaPaginas.leer(mejor.texto, ayudas.hoy(), origen);
       const inicial = { lectura, palabras: mejor.palabras, rescates: [] };
-      const final = await rescatar(inicial, mejor, contexto);
-      return contexto.cancelada() ? null : { ...final, imagen: mejor.imagen };
+      const rescatada = await rescatar(inicial, mejor, contexto);
+      const final = contexto.cancelada()
+        ? rescatada
+        : await rescatarNumero(rescatada, mejor, contexto, origen);
+      if (contexto.cancelada()) return null;
+      const entera = { ...final, imagen: mejor.imagen, texto: mejor.texto };
+      return (partir && (await partirHoja(entera, mejor, contexto, ubicacion))) || entera;
     } finally {
       imagen.close();
     }

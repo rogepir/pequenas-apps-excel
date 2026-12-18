@@ -4,14 +4,16 @@
  *  - banda de la MRZ: si la zona de lectura de un pasaporte o de la parte de atrás de una tarjeta no sale
  *    limpia, se recorta la franja de abajo y se vuelve a leer ampliada;
  *  - franjas: si en una página que debería traer el IBAN, el domicilio o el NUSS falta ese dato, se lee de
- *    nuevo la página en cuatro franjas con solape, ampliadas.
+ *    nuevo la página en cuatro franjas con solape, ampliadas;
+ *  - número de la calle: si el domicilio se leyó pero a la calle le falta el número, se relee ampliado solo ese
+ *    trozo (App.rescateNumero), que sustituye a lo leído en esa fila.
  * Funciones puras: aquí se decide qué recortar y cómo juntar lo releído con lo ya leído; el recorte y la
  * lectura los hace la pantalla.
  */
 (function (raiz) {
   'use strict';
 
-  const { clasificador, lecturaPaginas, mrz, mrzLineas, renglones } = raiz.App;
+  const { clasificador, lecturaPaginas, mrz, mrzLineas, renglones, rescateNumero } = raiz.App;
   const { TIPO } = clasificador;
 
   const ESCALA = 2; // los rescates se leen al doble
@@ -58,6 +60,15 @@
     const franjas = (DATOS_DE[lectura.tipo] ?? []).filter((dato) => !lectura.visual[dato]);
     return { banda, franjas };
   }
+
+  /**
+   * Dónde releer el número de la calle de un reverso al que le falta: `{ recorte, calle, alto }` (ver
+   * App.rescateNumero) o null si no hace falta.
+   * @param {object} lectura  la página leída
+   * @param {object[]} palabras  las palabras del motor con su caja
+   */
+  const zonaDelNumero = (lectura, palabras, ancho, alto) =>
+    lectura.tipo === TIPO.REVERSO ? rescateNumero.zonaDelNumero(palabras, ancho, alto) : null;
 
   /** La franja de abajo de una página de `ancho`×`alto` píxeles, donde va la MRZ: { x, y, ancho, alto }. */
   function bandaPorDefecto(ancho, alto) {
@@ -137,5 +148,32 @@
     return cambiada ? mejorada : lectura;
   }
 
-  raiz.App.rescates = { planDe, mrzLimpia, bandaDeMrz, franjasDe, escalaDe, enPagina, conBanda, conFranjas };
+  /**
+   * La lectura de la página con el domicilio de `releida` (la página leída otra vez con la calle completa), si es
+   * del mismo tipo y trae domicilio; sus notas y su origen sustituyen a los de antes.
+   */
+  function conDomicilio(lectura, releida) {
+    if (releida.tipo !== lectura.tipo || !releida.visual.domicilio) return lectura;
+    const mejorada = { ...lectura, visual: { ...lectura.visual }, descartados: { ...lectura.descartados } };
+    mejorada.visual.domicilio = releida.visual.domicilio;
+    for (const nombre of [...ACOMPANANTES, 'comprobado']) {
+      mejorada[nombre] = { ...lectura[nombre] };
+      if (releida[nombre]?.domicilio) mejorada[nombre].domicilio = releida[nombre].domicilio;
+      else delete mejorada[nombre].domicilio;
+    }
+    return mejorada;
+  }
+
+  raiz.App.rescates = {
+    planDe,
+    mrzLimpia,
+    bandaDeMrz,
+    franjasDe,
+    escalaDe,
+    enPagina,
+    conBanda,
+    conFranjas,
+    zonaDelNumero,
+    conDomicilio,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -14,6 +14,7 @@
     LISTO: 'listo',
     ERROR: 'error',
     CANCELADA: 'cancelada',
+    OMITIDA: 'omitida',
   });
   const ROTULO_GENERICO = 'Documento';
 

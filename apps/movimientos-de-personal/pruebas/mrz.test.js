@@ -104,20 +104,11 @@ test('MRZ tarjeta: el DNI sale del campo opcional de la primera línea, con su l
   assert.deepEqual(zona.documento, { valor: '00002951F', comprobado: true });
 });
 
-test('MRZ NIE: una X, Y o Z leída como cifra en un extranjero se vuelve a su letra si la del NIE cuadra', () => {
+test('MRZ NIE: la inicial leída como cifra no se cambia en la zona: lo decide la nacionalidad al elegir la identidad', () => {
   const x = `0${1234567}`;
   const zona = leer(td1({ nacionalidad: 'PER', opcional: x + letraDni(x) }));
-  assert.equal(zona.documento.valor, `X1234567${letraDni(x)}`, 'el 0 era una X');
-  const y = `1${2345678}`;
-  assert.equal(
-    leer(td1({ nacionalidad: 'PER', opcional: y + letraDni(y) })).documento.valor,
-    `Y2345678${letraDni(y)}`,
-  );
-  // Un español puede tener un DNI que empieza por 0: no se toca.
-  assert.equal(
-    leer(td1({ nacionalidad: 'ESP', opcional: x + letraDni(x) })).documento.valor,
-    x + letraDni(x),
-  );
+  assert.equal(zona.documento.valor, x + letraDni(x), 'la letra de control no distingue el 0 de la X');
+  assert.equal(zona.documento.comprobado, true);
 });
 
 // --- pasaporte y visado ----------------------------------------------------------------------------

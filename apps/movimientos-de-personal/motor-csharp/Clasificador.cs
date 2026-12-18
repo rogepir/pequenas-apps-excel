@@ -36,7 +36,7 @@ public static class Clasificador
         return pistas.Count(p => plano.Contains(p.Replace(" ", "")));
     }
 
-    /// <summary>Diagnóstico: solo recuentos de pistas (nunca texto). Se imprime con LECTOR_CLS=1.</summary>
+    /// <summary>Diagnóstico para el taller: solo recuentos de pistas (nunca texto). Se imprime con LECTOR_CLS=1.</summary>
     public static string Diagnostico(List<string> lineas)
     {
         var texto = string.Join(" ", lineas).ToLowerInvariant();
@@ -49,6 +49,8 @@ public static class Clasificador
     {
         var texto = string.Join(" ", lineas).ToLowerInvariant();
         if (Mrz.ParseaDesdeTexto(lineas) != null) return DniReverso;
+        // L107: un visado lleva una banda y no es el reverso de un DNI (apagada: el banco de pruebas lo espera como dni_*).
+        if (Mejoras.L107_VisadoNoEsReverso && ClasificaPorRotulos.EsVisado(texto)) return Desconocido;
         if (lineas.Count(Mrz.ParecidaAMrz) >= 2) return DniReverso;
         if (Documentos.EsPermisoConduccion(lineas)) return PermisoConduccion;
         if (Documentos.EsNomina(lineas)) return Nomina;
@@ -56,7 +58,11 @@ public static class Clasificador
         bool l24 = Mejoras.L24_Clasificacion;
         // L33 (5C): volante/certificado de empadronamiento → clase propia (sin identidad; solo sirve para cotejar el domicilio)
         if (Mejoras.L33_Empadronamiento && !TieneIban(texto) && CuentaPistas(texto, new[] { "empadron", "padron municipal", "padrón municipal" }) >= 1) return Empadronamiento;
+        // L105: «Padró Municipal» (con la ó) no coincidía con «padron municipal»: el volante en catalán salía desconocido, o anverso de DNI por «Document d'identitat».
+        if (Mejoras.L105_PadronEnCatalan && !TieneIban(texto) && ClasificaPorRotulos.EsPadron(texto)) return Empadronamiento;
         if (l24 && !TieneIban(texto) && CuentaPistas(texto, PistasNoUtil) >= 1) return Desconocido;   // solvencia, penales…: no aportan nada
+        // L106: «extracto de cuenta» / «titularidad de cuenta» (y en catalán) son del banco aunque el IBAN salga roto.
+        if (Mejoras.L106_BancoPorSuTitulo && ClasificaPorRotulos.EsDelBanco(texto)) return CertificadoBancario;
         if (TieneIban(texto) || CuentaPistas(texto, PistasBanco) >= 3) return CertificadoBancario;
         if (l24 && CuentaPistas(texto, PistasBanco) >= 2 && CuentaPistas(texto, PistasDomicilio) > 0 && CuentaPistas(texto, PistasDni) == 0 && texto.Contains("certific") && CuentaPistas(texto, PistasBancoDuras) >= 1 && CuentaPistas(texto, new[] { "ciudadano", "union europea", "unión europea" }) == 0) return CertificadoBancario;   // certificado sin IBAN legible
         // SMS con un código de verificación de la Seguridad Social: corto, dice «código» y no habla de afiliación → no es un documento

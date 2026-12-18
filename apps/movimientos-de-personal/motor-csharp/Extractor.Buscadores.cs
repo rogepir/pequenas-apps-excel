@@ -31,8 +31,12 @@ public static partial class Extractor
         return BigInteger.Parse(sb.ToString()) % 97 == 1;
     }
 
+    /// <summary>Cuántas letras y cifras lleva el IBAN de ese país; 0 si no se conoce.</summary>
+    internal static int LongitudDeIban(string pais) => LongitudIban.GetValueOrDefault(pais);
+
     public static string? FindIban(string text)
     {
+        if (Mejoras.L79_IbanFiable) return Iban.Busca(text)?.Numero;
         var compact = Regex.Replace(Texto.Mayus(text), @"[\s\-]", "");
         var cands = Regex.Matches(compact, @"[A-Z]{2}\d{2}[A-Z0-9]{11,30}").Select(m => m.Value)
             .OrderBy(x => x.StartsWith("ES") ? 0 : 1).ThenBy(x => -x.Length).ToList();   // OrderBy es estable
@@ -56,14 +60,33 @@ public static partial class Extractor
     static readonly string[] SsContext = { "seguridad social", "afiliaci", "n.a.f", "naf", "n.u.s.s", "nuss", "tesoreria", "tesorería", "tgss", "vida laboral", "número de afiliación" };
     static readonly Regex NussAnchor = new(@"(?:AFILIACI\w*|SEGURIDAD\s*SOCIAL|SIGUIENTE|N\.?U\.?S\.?S|N\.?A\.?F)[^0-9]{0,15}(\d[\d\s./\-]{10,16}\d)");
 
-    public static string? FindNuss(IEnumerable<string> lines)
+    public static string? FindNuss(IEnumerable<string> lines) => BuscaNuss(lines)?.Numero;
+
+    /// <param name="Segura">Una racha de exactamente 12 cifras, sin otro número válido en el papel y con una provincia que existe (L98).</param>
+    public sealed record HallazgoNuss(string Numero, bool Segura);
+
+    public static HallazgoNuss? BuscaNuss(IEnumerable<string> lines)
     {
         var texto = string.Join(" ", lines);
         var bajo = texto.ToLowerInvariant();
         if (!SsContext.Any(bajo.Contains)) return null;
-        var m = NussAnchor.Match(Texto.Mayus(texto));
-        return m.Success ? Nuss.MejorLectura(m.Groups[1].Value) : null;
+        // L85: «01/01/1970 281234567890»: la fecha de nacimiento, pegada al número, aportaba ventanas de 12 cifras que cuadraban por azar y ganaban a la buena.
+        // Se quita antes de buscar el ancla: si no, la fecha se come el sitio del número (el grupo del ancla tiene un largo máximo).
+        var mayus = Texto.Mayus(texto);
+        if (Mejoras.L85_NussSinFechas) mayus = ReFechaSuelta.Replace(mayus, " ");
+        var m = NussAnchor.Match(mayus);
+        if (!m.Success) return null;
+        var numero = Nuss.MejorLectura(m.Groups[1].Value);
+        if (numero == null) return null;
+        if (!Mejoras.L98_NussExacto) return new HallazgoNuss(numero, true);
+        // L98: con más de 12 cifras en la racha, una ventana que cuadra el mod 97 por azar (una de cada 97, y hay varias) puede ganar a la verdadera mal leída; con dos
+        // números válidos en el mismo papel (el del titular y el de un familiar o el de la empresa) tampoco se sabe cuál es.
+        bool exacta = Regex.Replace(m.Groups[1].Value, @"\D", "").Length == 12;
+        var otros = NussAnchor.Matches(mayus).Select(x => Nuss.MejorLectura(x.Groups[1].Value)).Where(x => x != null && Nuss.EsValido(x) && x != numero).Any();
+        return new HallazgoNuss(numero, exacta && !otros && Nuss.ProvinciaPlausible(numero));
     }
+
+    static readonly Regex ReFechaSuelta = new(@"(?<!\d)\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}(?!\d)");
 
     /// <summary>Forma del NUSS sin ancla: 12 cifras (2+8+2), con o sin separadores. Es el mismo criterio que usa la segunda pasada de L28 (Extractor.cs).</summary>
     static readonly Regex NussSuelto = new(@"(?<!\d)\d{2}[\s/\-.]?\d{8}[\s/\-.]?\d{2}(?!\d)");
@@ -96,21 +119,31 @@ public static partial class Extractor
     // ------------------------------------------------------------ DNI en texto
     static readonly Regex ReDni = new(@"\d{8}[A-Z]"), ReNie = new(@"[XYZ]\d{7}[A-Z]");
 
-    public static string? FindDniNieInText(IEnumerable<string> lines)
+    public static string? FindDniNieInText(IEnumerable<string> lines) => EncuentraDniNie(lines).FirstOrDefault();
+
+    /// <summary>
+    /// Todos los DNI/NIE con letra de control correcta que hay en el texto, sin repetir y en orden de aparición. L94: ni dentro de una racha de cifras más larga
+    /// («123456789A» no tiene un DNI dentro: la letra cuadra una vez de cada 23) ni en las líneas de la banda MRZ, donde el número de soporte, su control y el principio del
+    /// DNI forman cifras que parecen otro (un DNI al que el OCR le comió una cifra «aparecía» así con la letra bien).
+    /// </summary>
+    public static List<string> EncuentraDniNie(IEnumerable<string> lines)
     {
+        var vistos = new List<string>();
         foreach (var ln in lines)
         {
+            if (Mejoras.L94_DniEnSuSitio && ln.Contains('<') && Mrz.ParecidaAMrz(ln)) continue;
             var s = Texto.Mayus(ln).Replace(" ", "");
-            if (Mejoras.L30_NieGuiones) s = s.Replace("-", "").Replace(".", "");   // «X-0000000-T» (certificado de asignación de NIE)
+            if (Mejoras.L30_NieGuiones) s = s.Replace("-", "").Replace(".", "");   // «X-1234567-L» (certificado de asignación de NIE)
             foreach (Match m in ReNie.Matches(s).Concat(ReDni.Matches(s)))
             {
                 int fin = m.Index + m.Length;
                 if (fin < s.Length && char.IsLetter(s[fin])) continue;
+                if (Mejoras.L94_DniEnSuSitio && m.Index > 0 && char.IsDigit(s[m.Index - 1])) continue;
                 if (!Mrz.ValidDniNie(m.Value)) continue;
-                return m.Value;
+                if (!vistos.Contains(m.Value)) vistos.Add(m.Value);
             }
         }
-        return null;
+        return vistos;
     }
 
     // ------------------------------------------------- sexo y validez del anverso (L43)

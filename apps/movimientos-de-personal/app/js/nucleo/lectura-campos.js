@@ -69,7 +69,11 @@
 
   /** Candidatos de 9 caracteres formados con trozos seguidos del texto («0000 2951F» → «00002951F»). */
   function candidatosDeDocumento(texto) {
+    // Una línea de la banda MRZ forma otros números por azar: su DNI se lee con la banda, no como texto.
     const trozos = texto
+      .split(/\r?\n/)
+      .filter((linea) => !/<{3,}/.test(linea))
+      .join(' ')
       .split(/\s+/)
       .map((trozo) => identificadores.normalizar(textoOcr.sinSignosAlBorde(trozo)))
       .filter(Boolean);

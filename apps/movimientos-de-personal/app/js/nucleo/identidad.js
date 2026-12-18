@@ -16,6 +16,7 @@
   'use strict';
 
   const { clasificador, lecturaNombres, nacionalidades, cotejo, nombresMrz, identidadDocumento } = raiz.App;
+  const { identidadDni, identidadAjena } = raiz.App;
   const { VIA, NOTA, elegirDatos } = identidadDocumento;
   const { TIPO, TIPOS_DE_BANCO, ROTULO } = clasificador;
   const { clave } = raiz.Kit.texto;
@@ -24,6 +25,7 @@
   const TIPOS_ALTERNATIVOS = [TIPO.PERMISO, TIPO.EXTRANJERIA, TIPO.CERTIFICADO_UE]; // por orden de prioridad
   const TIPOS_QUE_CITAN = [...TIPOS_DE_BANCO, TIPO.SEGURIDAD_SOCIAL]; // la nómina solo cotejar
   const DATOS_ALTERNATIVOS = ['apellidos', 'nombre', 'dni', 'nacimiento', 'nacionalidad'];
+  const NOMBRES = ['apellidos', 'nombre'];
   const DATOS_A_COTEJAR = ['dni', 'apellidos', 'nombre'];
   // Prioridad de cada fuente del DNI/NIE (menor = antes). Para los demás datos, el documento de identidad va primero.
   const RANGO_DNI = { mrzComprobada: 0, texto: 4, mrzSinComprobar: 5, cita: 6 };
@@ -87,9 +89,28 @@
     return dato === 'dni' && elegido.comprobada ? fuentes.reverse() : fuentes;
   }
 
+  /** ¿Se cambió este dato de la MRZ para que cuadrara con el texto? Sin separar, la corrección vale para apellidos y nombre. */
+  function seCorrigio(dato, zona) {
+    if (!zona?.corregidos) return false;
+    return zona.nombresJuntos
+      ? NOMBRES.includes(dato) && zona.corregidos.length > 0
+      : zona.corregidos.includes(dato);
+  }
+
+  /**
+   * Por qué un dato del documento de identidad queda en ámbar aunque no lo contradiga nada: un nombre de la MRZ
+   * cambiado para que cuadre con el texto visible, o lo leído solo por su rótulo sin que la MRZ diga lo mismo.
+   */
+  function notaDeBase(dato, elegido, zona, pagina) {
+    if (seCorrigio(dato, zona)) return NOTA.noCoincide;
+    const sinControl = pagina?.sinConfirmar?.[dato] && elegido.via === VIA.TEXTO && !elegido.coincide;
+    return sinControl ? NOTA.sinControlTexto : '';
+  }
+
   /** Los candidatos que da el documento de identidad (texto + MRZ): uno por dato. */
   function candidatosBase(paginas) {
-    const posiciones = paginas.map((_, i) => i).filter((i) => TIPOS_BASE.includes(paginas[i].tipo));
+    const delTipo = paginas.map((_, i) => i).filter((i) => TIPOS_BASE.includes(paginas[i].tipo));
+    const { propias: posiciones, dudosas } = identidadAjena.separar(paginas, delTipo);
     const { visual, donde } = primerosVisuales(paginas, posiciones);
     const mrzLeida = elegirMrz(paginas, posiciones);
     const { posicion } = mrzLeida;
@@ -99,8 +120,8 @@
       if (!elegido.valor) continue;
       const fuentes = fuentesBase(dato, elegido, { pagina: donde[dato], posicionMrz: posicion });
       const rango = dato === 'dni' ? rangoDelDni(elegido) : RANGO_BASE;
-      // Un nombre de la MRZ que se ha cambiado para que cuadre con el texto visible queda siempre en ámbar.
-      if (zona?.corregidos?.includes(dato)) elegido.nota ||= NOTA.noCoincide;
+      elegido.nota ||= notaDeBase(dato, elegido, zona, paginas[donde[dato]]);
+      if (dudosas) elegido.nota ||= NOTA.noCoincide;
       candidatos[dato] = { ...elegido, rango, fuentes };
     }
     return candidatos;
@@ -209,11 +230,15 @@
   /** Los papeles que confirman un dato de identidad: otro documento con el mismo DNI/NIE y todo el nombre (L-13). */
   function confirmadores(paginas, identidad, fuentes) {
     const piezas = cotejo.piezasDeNombre(identidad.apellidos?.valor, identidad.nombre?.valor);
+    const ordenes = cotejo.ordenesDeNombre(identidad.apellidos?.valor, identidad.nombre?.valor);
     const usados = new Set(fuentes.map(({ pagina }) => grupoDe(paginas[pagina])));
     return paginas
       .map((pagina, posicion) => ({ pagina, posicion }))
       .filter(({ pagina }) => !usados.has(grupoDe(pagina)))
-      .filter(({ pagina }) => pagina.cotejo && cotejo.confirma(pagina.cotejo, identidad.dni?.valor, piezas))
+      .filter(
+        ({ pagina }) =>
+          pagina.cotejo && cotejo.confirma(pagina.cotejo, identidad.dni?.valor, piezas, ordenes),
+      )
       .map(({ posicion }) => posicion);
   }
 
@@ -237,6 +262,7 @@
       const resuelto = resolver(candidatos, paginas);
       if (resuelto) datos[dato] = { ...resuelto, confirmadoPor: [] };
     }
+    identidadDni.aplicar(datos, paginas);
     for (const dato of DATOS_A_COTEJAR.filter((d) => datos[d])) {
       datos[dato].confirmadoPor = confirmadores(paginas, datos, datos[dato].fuentes);
     }

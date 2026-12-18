@@ -254,15 +254,16 @@ test('L-12 papeles con DNI distintos son de personas distintas: no se mezcla nad
 
 // --- L-13 cotejo ---------------------------------------------------------------------------------
 
-test('L-13 piezas del nombre: 4 letras o más, sin partículas, sin acentos ni confusiones del OCR', () => {
+test('L-13 piezas del nombre: sin partículas, sin acentos ni confusiones del OCR, y las de 2 letras o más', () => {
   assert.deepEqual(plano(cotejo.piezasDeNombre('De la Cañadilla', 'Moriquende Ana')), [
     'CANADILLA',
     'MORIQUENDE',
+    'ANA',
   ]);
   assert.deepEqual(
-    plano(cotejo.piezasDeNombre('Li Wu', 'Ng')),
-    [],
-    'nombres muy cortos no sirven para cotejar',
+    plano(cotejo.piezasDeNombre('Li Wu', 'N')),
+    ['LI', 'WU'],
+    'las cortas cuentan, pero una letra suelta no',
   );
 });
 

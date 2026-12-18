@@ -202,7 +202,7 @@ public static class Callejero
     /// <summary>L40: anota qué parte de una dirección validada NO se ha contrastado. El INE solo conoce la calle: el número, el piso y la puerta (<paramref name="resto"/>)
     /// pasan intactos. Sin esto, el sello «validado con el callejero» cubría también un número que nadie miró, y de ahí salen errores silenciosos. Con L40 apagado devuelve la corrección sin tocar.</summary>
     static Correccion ConResto(Correccion c, string resto) =>
-        Mejoras.L40_DomicilioCotejado ? c with { Resto = resto, RestoSinContrastar = c.Validada && resto.Length > 0 } : c;
+        Mejoras.L40_DomicilioCotejado || Mejoras.L62_DomicilioDosLecturas ? c with { Resto = resto, RestoSinContrastar = c.Validada && resto.Length > 0 } : c;
 
     const double UmbralGarabato = 0.92;
     static readonly Regex ReNumeroCasa = new(@"^(?:S/?N|\d+[A-Za-z]{0,2}\.?)$", I);
@@ -210,7 +210,7 @@ public static class Callejero
 
     static string Compacta(string s) => Regex.Replace(Norm(s), @"[^a-z0-9]", "", RegexOptions.IgnoreCase);
 
-    /// <summary>L17: el OCR pega «C PEREZ I SOLER» como «CPEREZ1SOLER»: la «I» sale como «1» y el nombre queda partido en el primer dígito. Si hay una palabra «1SOLER» (dígito + 3 o más letras
+    /// <summary>L17: el OCR pega «C PRUEBA I MUESTRA» como «CPRUEBA1MUESTRA»: la «I» sale como «1» y el nombre queda partido en el primer dígito. Si hay una palabra «1MUESTRA» (dígito + 3 o más letras
     /// antes del número de portal) se arregla el dígito, se compara sin espacios (también sin la letra inicial pegada del tipo de vía) y solo se acepta con un parecido alto.</summary>
     static (string texto, string oficial, double ratio, string resto)? CorrigeGarabato(string texto, List<Via> candidatas)
     {

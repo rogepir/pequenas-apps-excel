@@ -38,14 +38,14 @@ const caja = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
 
 // --- L-01 PDF ------------------------------------------------------------------------------------
 
-test('L-01 PDF: se reconoce por su tipo o su extensión y se leen como mucho 10 páginas', () => {
+test('L-01 PDF: se reconoce por su tipo o su extensión y se leen como mucho 20 páginas', () => {
   assert.equal(paginasPdf.esPdf(archivo('a.pdf')), true);
   assert.equal(paginasPdf.esPdf(archivo('A.PDF')), true);
   assert.equal(paginasPdf.esPdf(archivo('sin-extension', 10, 'application/pdf')), true);
   assert.equal(paginasPdf.esPdf(archivo('foto.png', 10, 'image/png')), false);
   assert.deepEqual(plano(paginasPdf.plan(2)), { leer: 2, omitidas: 0 });
-  assert.deepEqual(plano(paginasPdf.plan(10)), { leer: 10, omitidas: 0 });
-  assert.deepEqual(plano(paginasPdf.plan(25)), { leer: 10, omitidas: 15 });
+  assert.deepEqual(plano(paginasPdf.plan(20)), { leer: 20, omitidas: 0 });
+  assert.deepEqual(plano(paginasPdf.plan(25)), { leer: 20, omitidas: 5 });
   assert.deepEqual(plano(paginasPdf.plan(25, 4)), { leer: 4, omitidas: 21 }, 'la tanda manda si es menor');
   assert.deepEqual(plano(paginasPdf.plan(3, 0)), { leer: 0, omitidas: 3 });
 });
@@ -58,13 +58,13 @@ test('L-01 PDF: cada página se pasa a imagen al doble, sin pasar del lado máxi
   assert.ok(paginasPdf.escalaDe(10000, 10000) > 0);
 });
 
-test('L-01 PDF: más de 10 páginas se avisa, y si se leen todas no se dice nada', () => {
+test('L-01 PDF: más de 20 páginas se avisa, y si se leen todas no se dice nada', () => {
   assert.match(
-    paginasPdf.avisoDeOmitidas('contrato.pdf', 14, 10),
-    /«contrato\.pdf» tiene 14 páginas.*10 primeras/,
+    paginasPdf.avisoDeOmitidas('contrato.pdf', 24, 20),
+    /«contrato\.pdf» tiene 24 páginas.*20 primeras/,
   );
-  assert.match(paginasPdf.avisoDeOmitidas('x.pdf', 14, 3), /la tanda no admite más/);
-  assert.equal(paginasPdf.avisoDeOmitidas('x.pdf', 10, 10), '');
+  assert.match(paginasPdf.avisoDeOmitidas('x.pdf', 24, 3), /la tanda no admite más/);
+  assert.equal(paginasPdf.avisoDeOmitidas('x.pdf', 20, 20), '');
   assert.equal(paginasPdf.avisoDeOmitidas('x.pdf', 2, 2), '');
 });
 

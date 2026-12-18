@@ -62,6 +62,18 @@
     return imagenOcr.aPng(lienzo);
   }
 
+  /** El texto propio de la página `numero` (vacío en una escaneada), con un salto de línea donde pdf.js lo marca. */
+  async function textoDe(documento, numero) {
+    try {
+      const pagina = await documento.getPage(numero);
+      const { items } = await pagina.getTextContent();
+      pagina.cleanup();
+      return items.map((trozo) => trozo.str + (trozo.hasEOL ? '\n' : '')).join('');
+    } catch {
+      return ''; // sin texto no se puede juzgar: la página se lee
+    }
+  }
+
   /** Abre el documento con un worker propio, que `cerrar` termina. */
   async function abrirDocumento(archivo, urlDelWorker) {
     const { PDFWorker, getDocument } = raiz.PdfJs;
@@ -92,15 +104,22 @@
 
   /**
    * Abre un PDF (un File).
-   * @returns {Promise<{total: number, pagina: (numero: number) => Promise<Blob>, cerrar: () => Promise<void>}>}
-   *   `pagina(n)` (n desde 1) da la página como PNG; hay que llamar a `cerrar()` al terminar.
+   * @returns {Promise<{total: number, pagina: (numero: number) => Promise<Blob>,
+   *   texto: (numero: number) => Promise<string>, cerrar: () => Promise<void>}>}
+   *   `pagina(n)` (n desde 1) da la página como PNG; `texto(n)`, su texto propio (vacío si es una imagen);
+   *   hay que llamar a `cerrar()` al terminar.
    * Rechaza con un Error cuyo mensaje es la frase para la persona.
    */
   async function abrir(archivo) {
     const { urlDelWorker } = await iniciar();
     try {
       const { documento, cerrar } = await abrirDocumento(archivo, urlDelWorker);
-      return { total: documento.numPages, pagina: (numero) => dibujar(documento, numero), cerrar };
+      return {
+        total: documento.numPages,
+        pagina: (numero) => dibujar(documento, numero),
+        texto: (numero) => textoDe(documento, numero),
+        cerrar,
+      };
     } catch (error) {
       throw new Error(mensajeDeError(error));
     }

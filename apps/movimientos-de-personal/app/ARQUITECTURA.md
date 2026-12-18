@@ -19,21 +19,26 @@ js/nucleo/      lógica pura, sin DOM (se prueba en Node)
   --- lectura de documentos (todo puro; el motor y el canvas están en pantalla/) ---
   texto-ocr        limpia y busca en el texto del OCR: O↔0, I↔1, S↔5…, frases con errata, valor tras su etiqueta
   lectura-nombres  trocear y repartir nombres (partículas, apellidos compuestos): lo usan permiso, resguardo, cotejo e identidad
-  renglones        las palabras con su caja ──▶ filas por posición y cabecera de la página (geometría, sin DOM)
+  enderezado · renglones   las palabras con su caja ──▶ filas por posición y cabecera de la página (geometría, sin DOM);
+                   las palabras en vertical van aparte, los renglones que se pisan no se juntan y una foto torcida se
+                   mide con las propias palabras y se giran las coordenadas (la foto no se toca)
   caducidad        ¿está en vigor el documento? caducado / pronto (≤ 30 días) / vigente / a revisar, con su mensaje
   paises · nacionalidades   código de país de la MRZ (con reparación por distancia) ↔ nacionalidad
   mrz-lineas · mrz-formatos · mrz-datos · mrz-repara · mrz · nombres-mrz   la zona de lectura: líneas candidatas con su
                    puntuación, formatos (TD1, TD3, visado) y sus campos, dígitos de control, reparación por plantillas,
                    fachada `mrz` y cotejo de los nombres con el texto visible
-  buscadores · buscadores-anverso   IBAN de cualquier país, NUSS (con etiqueta o suelto), DNI/NIE sin etiqueta; sexo y
-                   validez del anverso por su rótulo y su plausibilidad
-  clasificador-tipos · -texto · -acumulador · -senales · -senales-papeles · clasificador   qué es la página, por puntos:
+  buscadores-banco · buscadores · buscadores-anverso   IBAN (país que no cierra otra palabra, extranjero en un renglón y a
+                   revisar, dos cuentas a revisar, «E5» por «ES» a revisar) y NUSS (sin fechas pegadas, de 12 cifras exactas, con
+                   etiqueta o suelto); DNI/NIE sin etiqueta; sexo y validez del anverso por su rótulo y su plausibilidad
+  clasificador-tipos · -texto · -acumulador · -senales · -rotulos · -senales-papeles · clasificador   qué es la página, por puntos:
                    señales con peso, vetos, confianza y página doble (ver «El clasificador por puntos»); `ROTULO`
                    da el nombre de cada tipo para la pantalla y `TIPOS_DE_BANCO` agrupa certificado y app del banco
   lectura-campos   un trozo de texto ──▶ un dato, o '' si no pasa su comprobación (reutiliza identificadores y fechas)
   lectura-permiso · lectura-extranjeria · lectura-papeles   lo propio de cada papel: permiso (campos numerados),
                    resguardo y certificado UE, banco (IBAN, BIC, titular), Seguridad Social (NUSS) y nómina
-  geografia · geografia-tabla · callejero · callejero-via · domicilio · domicilio-bloque   el domicilio del reverso:
+  geografia · geografia-tabla · callejero · callejero-via · domicilio · domicilio-bloque · domicilio-sin-etiqueta ·
+                   domicilio-papel · domicilio-final · resto-domicilio · contraste-domicilio · letras-de-la-calle ·
+                   codigo-postal-leido · padron-contraste   el domicilio del reverso:
                    por geometría, con su código postal, población y provincia cuadrados con la tabla de GeoNames
                    y la calle corregida con el callejero (L-16 … L-18)
   cajas · cotejo   dónde está cada dato en la foto (cajas de palabras); si otro papel confirma a la persona (L-13, L-14)
@@ -45,14 +50,15 @@ js/nucleo/      lógica pura, sin DOM (se prueba en Node)
   orientacion · inclinacion   qué giro conserva la lectura (por las pistas de la geometría: texto tumbado, MRZ boca abajo);
                    cuántos grados está torcido el texto
   paginas-pdf · entrada-lectura   cuántas páginas de un PDF se leen y a qué escala; qué archivos entran en una tanda (límites)
-  rescates         si falta la MRZ, el IBAN, el domicilio o el NUSS: qué recortar y releer, y cómo aplicar lo releído
+  hoja-con-varios  una hoja con dos documentos (las dos caras juntas): dónde partirla, solo con prueba, y si partida se lee mejor
+  rescate-numero · rescates   si falta la MRZ, el IBAN, el domicilio, el NUSS o el número de la calle: qué recortar y releer, y cómo aplicar lo releído
 js/pantalla/    interfaz (DOM, eventos)
   ayudas · formulario · formulario-campo    piezas comunes (hoy, descargar, cargar un script, base64); campos con
                 semáforo y aviso (`formulario-campo` pinta uno: marca, estado, origen y recorte)
   guardados     estado del guardado durante la sesión (une trabajadores y almacen-cifrado); al cerrar o borrar,
                 avisa a los formularios rellenados desde un guardado para que se vacíen
   imagen-ocr · motor-ocr · pdf · lectura-demo    giro y recortes con canvas; tesseract.js; pdf.js (ver abajo)
-  lectura · lectura-zona · lectura-tanda · lectura-filas · lectura-pagina · lectura-origen · lectura-resultado
+  lectura · lectura-zona · lectura-tanda · lectura-filas · lectura-pagina · lectura-contexto · lectura-origen · lectura-resultado
                 la lectura de documentos (ver abajo): zona de soltar y demo, tanda de archivos, una fila por página
   sesion · trabajadores    panel de contraseña y tabla de guardados, con «Reingreso» y «Finiquito» a un clic
   alta · finiquito · movimientos    una por pestaña         navegacion · principal    arranque
@@ -82,7 +88,7 @@ Excel) está en el kit; lo que es de esta app (DNI, NUSS, motivos de movimiento)
 
 ```
 fotos y PDF (soltar / elegir / demo) ─▶ lectura ─▶ entradaLectura.admitir (límites, tipo)  ─▶  cola, de una en una:
-   PDF: pdf.abrir ─▶ paginasPdf.plan (hasta 10) ─▶ pdf.pagina(n) = PNG a 2× (lado mayor ≤ 2000 px): una fila por página
+   PDF: pdf.abrir ─▶ paginasPdf.plan (hasta 20; se salta la digital sin datos) ─▶ pdf.pagina(n) = PNG a 2× (lado mayor ≤ 2000 px): una fila por página
    foto: imagen-ocr.abrir (JPG, PNG, WEBP, GIF, BMP; lado mayor ≤ 2000 px)
         ▼
    lecturaPagina.leer  (por página)
@@ -112,11 +118,16 @@ fotos y PDF (soltar / elegir / demo) ─▶ lectura ─▶ entradaLectura.admiti
   `urlDeScript`), arranca un worker **normal** desde un `Blob` (uno de módulo no arranca desde un `Blob` en `file://`) y dibuja
   cada página en un canvas (`disableWorkerRendering`, sin `eval`, sin fuentes ni WebAssembly extra). Un worker por PDF, que
   se termina al acabar. Lo que no se incluye (JPEG 2000, JBIG2, CMaps) está en `lib/pdf/LICENCIAS.md`.
-- **Límites (L-03).** `entradaLectura.LIMITE`: 20 archivos, 30 MB por archivo, 120 MB por tanda, 30 páginas por tanda y 10
-  por PDF; lo que sobra no se lee y se dice por qué en `#lectura-limites`.
+- **Límites (L-03).** `entradaLectura.LIMITE`: 20 archivos, 30 MB por archivo, 120 MB por tanda, 30 páginas por tanda y 20
+  por PDF (de un PDF digital se salta la página cuyo propio texto demuestra que no aporta nada: `paginasPdf.sePuedeSaltar`); lo que sobra no se lee y se dice por qué en `#lectura-limites`.
 - **Rescates (L-05, L-06).** Solo si falta el dato. `rescates.planDe` decide (puro, probado en Node); `lectura-pagina.js`
   recorta con `imagen-ocr.recortar`, relee a 2× y `rescates.conBanda` / `conFranjas` aplican el resultado: nunca cambian
   lo ya leído, y la MRZ solo se sustituye si cuadran más controles. Las cajas de lo rescatado se pasan a la página entera.
+- **Hoja con varios documentos.** Si la hoja ya leída es un documento de identidad y `hojaConVarios.proponer` encuentra un
+  hueco grande con una cara distinta a cada lado (anverso y reverso, dos reversos…), `lectura-pagina.js` recorta cada
+  trozo de la imagen ya enderezada y lo lee como si fuera su propio archivo (sin volver a partir); cada parte queda en
+  su fila («parte 1 de 2»). Si `leeMejorPartida` dice que así se lee peor (menos texto de fiar o se pierde la MRZ), se
+  queda la hoja entera.
 - **Cancelar (L-04).** Cooperativo: una bandera y un contador de generación. La página que estaba en el motor termina en
   segundo plano y su resultado se tira; lo nuevo se pone en cola detrás (`cola` no se reinicia, así el motor nunca lee dos
   páginas a la vez).

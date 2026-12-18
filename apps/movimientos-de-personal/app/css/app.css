@@ -295,7 +295,8 @@ textarea:focus-visible {
 .lectura-pagina[data-estado='error'] {
   border-color: var(--rojo);
 }
-.lectura-pagina[data-estado='cancelada'] {
+.lectura-pagina[data-estado='cancelada'],
+.lectura-pagina[data-estado='omitida'] {
   opacity: 0.7;
 }
 .lectura-tanda {

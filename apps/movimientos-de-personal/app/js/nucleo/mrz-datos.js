@@ -26,9 +26,6 @@
   const MES = [2, 4];
   const DIA = [4, 6];
   const LARGO_DOCUMENTO = 9;
-  const NO_ESPANOLA_CON_CIFRA = /^[012]\d{7}[A-Z]$/; // un NIE con la X, Y o Z leída como cifra
-  const INICIALES_NIE = 'XYZ';
-  const ESPANA = 'ESP';
 
   function valor(caracter) {
     if (/\d/.test(caracter)) return Number(caracter);
@@ -44,8 +41,17 @@
     return String(suma % MODULO);
   }
 
-  /** ¿El dígito (leído como cifra) es el de control del campo? */
-  const comprobar = (campo, digito) => control(campo) === comoCifras(digito);
+  // Letras que el motor confunde con un 0 o un 1 dentro de la banda (la O y el 0 casi no se distinguen).
+  const CIFRA_CONFUNDIDA = Object.freeze({ O: '0', Q: '0', I: '1', L: '1' });
+
+  /**
+   * ¿El dígito es el de control del campo? La casilla tiene que ser una cifra (o una O o una I, que el motor confunde
+   * con 0 y 1): otra letra o un «<» (un carácter perdido que corre la línea) no comprueban nada.
+   */
+  const comprobar = (campo, digito) => {
+    const cifra = /^\d$/.test(digito) ? digito : CIFRA_CONFUNDIDA[digito];
+    return cifra !== undefined && control(campo) === cifra;
+  };
 
   /** Lo mismo para un campo numérico: sus letras se leen como cifras (O→0, I→1…). */
   const cuadra = (campo, digito) => comprobar(comoCifras(campo), digito);
@@ -94,10 +100,14 @@
 
   const sinRellenos = (campo) => campo.replace(/</g, ' ').trim();
 
-  /** «VALDERRIEL<OSTRAMA<<ELVIRANA<<<<» → { apellidos: 'VALDERRIEL OSTRAMA', nombre: 'ELVIRANA' }. */
+  /**
+   * «VALDERRIEL<OSTRAMA<<ELVIRANA<<<<» → { apellidos: 'VALDERRIEL OSTRAMA', nombre: 'ELVIRANA' }. Sin ningún «<<»
+   * (el OCR los leyó como letras o los perdió) todo queda en `apellidos` y `juntos` avisa de que no se separó.
+   */
   function nombres(texto) {
     const [apellidos = '', resto = ''] = comoLetras(texto).replace(RELLENO_MAL_LEIDO, '<<').split('<<');
-    return { apellidos: sinRellenos(apellidos), nombre: sinRellenos(resto) };
+    const nombre = sinRellenos(resto);
+    return { apellidos: sinRellenos(apellidos), nombre, nombresJuntos: nombre === '' };
   }
 
   /** Año completo de un «aa»: un nacimiento no es del futuro; una caducidad es del siglo XXI salvo que quede muy lejos. */
@@ -132,14 +142,6 @@
     return { valor: acertada ?? limpio, control: acertada !== undefined };
   }
 
-  /** Un NIE con la X, Y o Z leída como cifra (misma letra de control: la X vale 0, la Y 1 y la Z 2). */
-  function nieConLetraInicial(documento, nacionalidad) {
-    if (nacionalidad === ESPANA || !NO_ESPANOLA_CON_CIFRA.test(documento)) return documento;
-    const candidato = INICIALES_NIE[Number(documento[0])] + documento.slice(1);
-    const { identificadores, constantes } = raiz.App;
-    return identificadores.documento(candidato).estado === constantes.ESTADO.VALIDO ? candidato : documento;
-  }
-
   // lectura-campos se carga después de este módulo: se le pide en el momento de usarlo
   const documentoValido = (texto) => raiz.App.lecturaCampos.documento(texto);
 
@@ -164,14 +166,21 @@
     } else if (zona.formato === 'TD1') {
       hallado = { valor: documentoValido(zona.numero.valor), comprobado: zona.numero.control };
     }
-    return { ...hallado, valor: nieConLetraInicial(hallado.valor, zona.nacionalidad) };
+    return hallado;
+  }
+
+  /** Cambia el relleno mal leído por «<», pero respeta la letra de un DNI/NIE pegada al relleno (K, C o E). */
+  function rellenoLimpio(texto) {
+    return texto.replace(RELLENO_MAL_LEIDO, (relleno, desde) => {
+      const sigueACifra = /\d/.test(texto[desde - 1] ?? '') && /[KCE]/.test(relleno[0]);
+      const letra = sigueACifra ? relleno[0] : '';
+      return letra + RELLENO.repeat(relleno.length - letra.length);
+    });
   }
 
   /** Datos comunes a TD1 y TD3, a partir de los trozos ya separados de las líneas. */
   function datos(trozos, hoy) {
-    const personal = (trozos.personal ?? '').replace(RELLENO_MAL_LEIDO, (relleno) =>
-      RELLENO.repeat(relleno.length),
-    );
+    const personal = rellenoLimpio(trozos.personal ?? '');
     const opcional = sinRellenos(personal).replace(/\s/g, '');
     const pais = paises.reparar(trozos.nacionalidad.replace(/</g, ''));
     const zona = {

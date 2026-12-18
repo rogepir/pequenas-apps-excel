@@ -51,7 +51,7 @@ certificado del banco con poca luz; el papel de la Seguridad Social del revés, 
 Hoy alguien lo copia a mano a un Excel. Con esta app el recorrido es:
 
 1. **Llegan los papeles.** Se sueltan en la pantalla de Alta (o se eligen del disco), de uno en uno o todos a la vez,
-   como fotos o como PDF (hasta 10 páginas por PDF). Cada foto o página sale con su miniatura, el tipo de papel que
+   como fotos o como PDF (hasta 20 páginas por PDF). Cada foto o página sale con su miniatura, el tipo de papel que
    la app ha reconocido y una barra de avance.
 2. **La app los lee en el ordenador, sin internet.** Un motor de reconocimiento de texto (tesseract.js) que va dentro
    de la carpeta de la app. Nada sale de la página ni se guarda (ni en el navegador), y la política de seguridad de la
@@ -117,7 +117,7 @@ oficial. Esos mismos archivos se pueden soltar en la pantalla a mano, igual que 
   foto recta, cercana y con luz se lee mucho mejor. Con poca confianza, lo más honesto es repetir la foto.
 - **Resultados no idénticos entre equipos.** El reconocimiento de texto no es determinista del todo entre versiones del
   motor ni entre equipos: si se actualiza tesseract.js hay que volver a pasar las pruebas de pantalla.
-- **PDF con límites.** Se leen hasta 10 páginas de cada uno; los que traen imágenes JPEG 2000 o JBIG2, o tipografías
+- **PDF con límites.** Se leen hasta 20 páginas de cada uno (se salta la digital cuyo propio texto demuestra que no aporta nada); los que traen imágenes JPEG 2000 o JBIG2, o tipografías
   que piden tablas de caracteres que no se incluyen, pueden salir en blanco (ver `app/lib/pdf/LICENCIAS.md`).
 - **Domicilio.** Solo se lee del reverso del documento de identidad. La tabla de códigos postales no trae todos los
   municipios ni los códigos más nuevos: lo que no conoce se deja como se leyó, sin ámbar. El callejero es de

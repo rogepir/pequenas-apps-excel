@@ -99,12 +99,12 @@
       .flatMap((bloque) => bloque.paragraphs)
       .flatMap((parrafo) => parrafo.lines)
       .flatMap((linea) => linea.words)
-      .map((palabra) => ({ texto: palabra.text, caja: palabra.bbox }));
+      .map((palabra) => ({ texto: palabra.text, caja: palabra.bbox, confianza: palabra.confidence }));
   }
 
   /**
    * Lee una imagen (Blob). `alProgreso(0..1)` se llama mientras reconoce.
-   * @returns {Promise<{texto: string, confianza: number, palabras: {texto: string, caja: object}[]}>}
+   * @returns {Promise<{texto: string, confianza: number, palabras: {texto: string, caja: object, confianza: number}[]}>}
    */
   async function leer(imagen, alProgreso = () => {}) {
     const worker = await iniciar();

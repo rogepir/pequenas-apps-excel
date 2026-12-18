@@ -8,7 +8,8 @@
 (function (raiz) {
   'use strict';
 
-  const { clasificadorTexto, clasificadorTipos, clasificadorSenales, buscadores } = raiz.App;
+  const { clasificadorTexto, clasificadorTipos, clasificadorSenales, clasificadorRotulos, buscadores } =
+    raiz.App;
   const { TIPO } = clasificadorTipos;
   const { familia } = clasificadorTexto;
   const { frase, CUERPO_SOBRE_CABECERA } = clasificadorSenales;
@@ -21,6 +22,8 @@
     nussSuelto: 4,
     nomina: 5,
     sms: 4,
+    tituloDeBanco: 6,
+    padronEnCatalan: 6,
   });
 
   const BANCO_DURO = familia(
@@ -78,6 +81,8 @@
     const titulo = 4;
     frase(contexto, acumulador, 'E33', TIPO.BANCO, TITULO_BANCO, titulo / CUERPO_SOBRE_CABECERA, titulo);
     if (contexto.esVertical && APP_BANCO.hay(contexto.todo)) acumulador.suma('E34', TIPO.BANCO, 1);
+    // «Extracto de cuenta» o «titularidad de cuenta» delatan el papel aunque el IBAN salga roto.
+    if (clasificadorRotulos.esDelBanco(textoPlano)) acumulador.suma('E35', TIPO.BANCO, PESO.tituloDeBanco);
   }
 
   /** ¿Es la captura de la app del banco y no su certificado? Varias palabras de la app y ningún título de certificado. */
@@ -153,6 +158,10 @@
       titulo,
       titulo * CUERPO_SOBRE_CABECERA,
     );
+    // El volante en catalán («Padró Municipal»): el acento rompe la frase «padron municipal».
+    if (clasificadorRotulos.esPadron(contexto.lineas.join(' '))) {
+      acumulador.suma('E61', TIPO.EMPADRONAMIENTO, PESO.padronEnCatalan);
+    }
     senalesExtranjeria(contexto, acumulador);
     frase(contexto, acumulador, 'E90', TIPO.CERTIFICADO_UE, TITULO_UE, 4, 4 * CUERPO_SOBRE_CABECERA);
     acumulador.suma('E91', TIPO.CERTIFICADO_UE, PISTAS_UE.grado(contexto.todo, 3));
@@ -177,8 +186,10 @@
     const veto = (id, aplica, quita) => {
       if (aplica && quita()) vetos.push(id);
     };
-    veto('V1', acumulador.hay('E50', 5), () => acumulador.quita(TIPO.BANCO, 'E30', 'E31', 'E34')); // el IBAN de una nómina no hace un certificado
-    veto('V2', acumulador.hay('E60'), () => acumulador.quita(TIPO.BANCO, 'E30', 'E31')); // ni el de un volante de empadronamiento
+    veto('V1', acumulador.hay('E50', 5), () => acumulador.quita(TIPO.BANCO, 'E30', 'E31', 'E34', 'E35')); // el IBAN de una nómina no hace un certificado
+    veto('V2', acumulador.hay('E60') || acumulador.hay('E61'), () =>
+      acumulador.quita(TIPO.BANCO, 'E30', 'E31', 'E35'),
+    ); // ni el de un volante de empadronamiento
     veto('V3', acumulador.hay('E30'), () =>
       acumulador.quita(TIPO.DESCARTABLE, (e) => e.id !== 'E80' || !e.enCabecera),
     );

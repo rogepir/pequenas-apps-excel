@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Lector.Core;
 
@@ -29,4 +30,6 @@ public static class Texto
     public static string Colapsa(string s) =>
         string.Join(" ", s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
+    /// <summary>Solo letras y cifras en mayúsculas y sin acentos: para comparar rótulos y nombres sin que cuenten los espacios, los signos ni el OCR de los separadores.</summary>
+    public static string Plano(string? s) => Regex.Replace(Mayus(SinAcentos(s ?? "")), "[^A-Z0-9]", "");
 }

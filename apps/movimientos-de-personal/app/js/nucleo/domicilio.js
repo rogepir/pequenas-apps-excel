@@ -13,6 +13,7 @@
   'use strict';
 
   const { textoOcr, lecturaCampos, renglones, direccion, geografia, callejero, domicilioBloque } = raiz.App;
+  const { letrasDeLaCalle, domicilioFinal, domicilioSinEtiqueta, domicilioPapel } = raiz.App;
   const { limpiar } = raiz.Kit.texto;
 
   const PROVINCIA_MIN = 1;
@@ -66,11 +67,21 @@
     return Object.fromEntries(Object.entries(leidos).filter(([, texto]) => texto));
   }
 
-  /** Lo que se lee de unas líneas: el bloque repartido y, por encima, los campos con etiqueta. */
-  const extraer = (lineas) => ({
-    ...repartir(domicilioBloque.buscarBloque(lineas)),
-    ...camposEtiquetados(lineas),
-  });
+  /** El bloque del domicilio tras su etiqueta o, sin ella, por el orden de las líneas: { bloque, sinRotulo }. */
+  function bloqueDe(lineas) {
+    const conEtiqueta = domicilioBloque.buscarBloque(lineas);
+    return conEtiqueta.length > 0
+      ? { bloque: conEtiqueta, sinRotulo: false }
+      : domicilioSinEtiqueta.buscar(lineas);
+  }
+
+  /** Lo que se lee de unas líneas: { leido, sinRotulo }, el bloque repartido y, por encima, los campos con etiqueta. */
+  function leerLineas(lineas) {
+    const { bloque, sinRotulo } = bloqueDe(lineas);
+    return { leido: { ...repartir(bloque), ...camposEtiquetados(lineas) }, sinRotulo };
+  }
+
+  const extraer = (lineas) => leerLineas(lineas).leido;
 
   // --- Elegir la lectura y dejarla en la página ---------------------------------------------------
 
@@ -89,7 +100,10 @@
 
   /** De varias lecturas del mismo papel, la que más datos reconocidos tiene (a igualdad, la primera). */
   const laMejor = (lecturas) =>
-    lecturas.reduce((mejor, actual) => (puntos(actual) > puntos(mejor) ? actual : mejor), {});
+    lecturas.reduce((mejor, actual) => (puntos(actual.leido) > puntos(mejor.leido) ? actual : mejor), {
+      leido: {},
+      sinRotulo: false,
+    });
 
   const FRASE = {
     calleCorregida: (leida, parecidoCalle) =>
@@ -97,22 +111,44 @@
     calleSinEncontrar: (cp, parecidaA) =>
       `No se ha encontrado esa calle en el callejero del código postal ${cp}${parecidaA ? `; la más parecida es «${parecidaA}», pero no se parece lo bastante para cambiarla` : ''}: revísala.`,
     numeroSinComprobar: 'calle comprobada con el callejero (el número, el piso y la puerta no los comprueba)',
+    sinRotulo:
+      'Domicilio leído sin el rótulo «DOMICILIO» (no se ve): se toma lo que hay encima del lugar de nacimiento. Compruébalo.',
+    noEsUnReverso: 'La página no parece el reverso de un documento de identidad: revisa el domicilio.',
+    cifrasEnLaCalle: 'Una cifra del nombre de la calle se leyó mal y se ha corregido: compruébala.',
   };
   const DOS_DECIMALES = 2;
 
   /** Pasa la calle por el callejero: devuelve { texto, nota, comprobado } (la nota solo si hay que revisarla). */
   function comprobarCalle(leida, cps) {
     const calle = callejero.corregir(leida, cps);
-    if (!calle.hayVias) return { texto: leida, nota: '', comprobado: '' };
+    if (!calle.hayVias) return { calle, texto: leida, nota: '', comprobado: '' };
     if (!calle.validada) {
-      return {
-        texto: leida,
-        nota: FRASE.calleSinEncontrar(cps.join(', '), calle.masParecida),
-        comprobado: '',
-      };
+      const nota = FRASE.calleSinEncontrar(cps.join(', '), calle.masParecida);
+      return { calle, texto: leida, nota, comprobado: '' };
     }
     const nota = calle.cambiada ? FRASE.calleCorregida(leida, calle.parecido.toFixed(DOS_DECIMALES)) : '';
-    return { texto: calle.texto, nota, comprobado: FRASE.numeroSinComprobar };
+    return { calle, texto: calle.texto, nota, comprobado: FRASE.numeroSinComprobar };
+  }
+
+  const juntar = (...notas) => notas.filter(Boolean).join(' ');
+
+  /**
+   * La calle del domicilio: sin cifras coladas en el nombre, comprobada con el callejero y con el final de la
+   * dirección (portal, piso, puerta) revisado. Devuelve { texto, nota, comprobado }.
+   */
+  function revisarCalle(leida, cps, palabras) {
+    const letras = letrasDeLaCalle.reparar(leida);
+    const comprobada = comprobarCalle(letras.texto, cps);
+    const final = domicilioFinal.revisar(
+      { ...comprobada.calle, texto: comprobada.texto },
+      letras.texto,
+      palabras,
+    );
+    return {
+      texto: final.texto,
+      nota: juntar(letras.cambiado ? FRASE.cifrasEnLaCalle : '', comprobada.nota, ...final.notas),
+      comprobado: comprobada.comprobado,
+    };
   }
 
   /** Pone en la página lo leído: el valor, el texto de donde salió, la nota por la que dudar y lo comprobado. */
@@ -126,6 +162,13 @@
     resultado.comprobado = { ...resultado.comprobado, ...comprobado };
   }
 
+  /** Lo que sale del orden de las líneas o de un papel dudoso va siempre a revisar, en los cuatro datos. */
+  function marcarARevisar(resultado, nota) {
+    if (!nota) return;
+    for (const dato of ['domicilio', 'poblacion', 'provincia', 'cp'])
+      if (resultado.visual[dato]) resultado.notas[dato] = juntar(resultado.notas[dato], nota);
+  }
+
   /**
    * Lee el domicilio de las líneas de un reverso y lo deja en `resultado` (el de App.lecturaPaginas): domicilio,
    * código postal, población y provincia, ya revisados con la geografía y el callejero.
@@ -135,15 +178,19 @@
    */
   function leer(resultado, lineas, palabras = []) {
     const deTexto = lineas.map((linea) => linea.texto);
+    if (domicilioPapel.esDeEmpresa(deTexto)) return; // el domicilio social de una empresa no es el de la persona
     const lecturas = [renglones.lineasVisuales(palabras), deTexto]
       .filter((lista) => lista.length > 0)
-      .map(extraer);
-    const leido = laMejor(lecturas);
+      .map(leerLineas);
+    const { leido, sinRotulo } = laMejor(lecturas);
     const geo = geografia.revisar({ cp: leido.cp, poblacion: leido.poblacion, provincia: leido.provincia });
     const calle = leido.domicilio
-      ? comprobarCalle(leido.domicilio, geo.cps)
+      ? revisarCalle(leido.domicilio, geo.cps, palabras)
       : { texto: '', nota: '', comprobado: '' };
     dejarEnLaPagina(resultado, leido, geo, calle);
+    const duda = sinRotulo ? FRASE.sinRotulo : '';
+    const noEsReverso = domicilioPapel.pareceReversoDeIdentidad(deTexto) ? '' : FRASE.noEsUnReverso;
+    marcarARevisar(resultado, juntar(duda, noEsReverso));
   }
 
   raiz.App.domicilio = { repartir, extraer, leer };

@@ -9,10 +9,42 @@ namespace Lector.Core;
 /// </summary>
 public static class MrzTd3
 {
-    static readonly HashSet<string> ParticulasAp = new() { "EL", "AL", "DE", "DEL", "LA", "LAS", "LOS", "DA", "DAS", "DO", "DOS", "VAN", "VON", "DER", "DEN", "TER", "BEN", "BIN", "ABU", "SAN", "SANTA", "DI", "MC", "MAC" };
-    static readonly Dictionary<char, char> ADigito = new() { ['O'] = '0', ['Q'] = '0', ['D'] = '0', ['I'] = '1', ['L'] = '1', ['Z'] = '2', ['S'] = '5', ['B'] = '8', ['G'] = '6', ['T'] = '7' };
+    internal static readonly HashSet<string> ParticulasAp = new() { "EL", "AL", "DE", "DEL", "LA", "LAS", "LOS", "DA", "DAS", "DO", "DOS", "VAN", "VON", "DER", "DEN", "TER", "BEN", "BIN", "ABU", "SAN", "SANTA", "DI", "MC", "MAC" };
+    /// <summary>
+    /// Reparte las palabras de los apellidos de la banda en primer y segundo apellido. La banda separa todo con «&lt;», así que «EL&lt;MODELO» y «DE&lt;LA&lt;CRUZ&lt;PEREZ»
+    /// llegan como palabras sueltas: una partícula inicial (y las que la siguen) se une a la palabra de después y forma un solo apellido. Es el único sitio que lo hace
+    /// para la banda de pasaporte, la línea 1 recuperada y el pasaporte leído por rótulos. <paramref name="conParticulas"/> es el interruptor L16.
+    /// </summary>
+    internal static (string primer, string? segundo) CortaApellidos(string[] palabras, bool conParticulas, HashSet<string>? particulas = null)
+    {
+        particulas ??= ParticulasAp;
+        int n = 0;
+        if (conParticulas && palabras.Length > 1 && particulas.Contains(palabras[0]))
+            for (n = 1; n < palabras.Length - 1 && particulas.Contains(palabras[n]); n++) { }
+        string? resto = palabras.Length > n + 1 ? string.Join(" ", palabras.Skip(n + 1)) : null;
+        return (string.Join(" ", palabras.Take(n + 1)), resto);
+    }
 
-    static string Limpia(string linea)
+    static readonly Regex ReSoloLetras = new("^[A-Z]{2,}$", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Parte el cuerpo de la línea 1 (sin «P&lt;PAIS»): lo de antes del primer «&lt;&lt;» son los apellidos y lo de después, los nombres, cada uno en palabras sueltas.
+    /// null si falta alguna parte o si alguna palabra no son letras (dos como mínimo): un trozo así no es un nombre.
+    /// </summary>
+    internal static (string[] apellidos, string[] nombres)? PartesDelCuerpo(string cuerpo, Func<string, string>? alReves = null)
+    {
+        int ix = cuerpo.IndexOf("<<", StringComparison.Ordinal);
+        if (ix < 1) return null;
+        alReves ??= t => t;
+        var ap = alReves(cuerpo[..ix]).Split('<', StringSplitOptions.RemoveEmptyEntries);
+        var no = alReves(cuerpo[(ix + 2)..]).Split('<', StringSplitOptions.RemoveEmptyEntries);
+        if (ap.Length == 0 || no.Length == 0 || !ap.Concat(no).All(w => ReSoloLetras.IsMatch(w))) return null;
+        return (ap, no);
+    }
+
+    internal static readonly Dictionary<char, char> ADigito = new() { ['O'] = '0', ['Q'] = '0', ['D'] = '0', ['I'] = '1', ['L'] = '1', ['Z'] = '2', ['S'] = '5', ['B'] = '8', ['G'] = '6', ['T'] = '7' };
+
+    internal static string Limpia(string linea)
     {
         var s = Regex.Replace(Texto.Mayus(linea), @"\s+", "");
         s = s.Replace('«', '<').Replace('»', '<').Replace('‹', '<').Replace('›', '<');
@@ -51,10 +83,54 @@ public static class MrzTd3
     static int Puntos(string l) => (Cd(l, 0, 9, 9) ? 1 : 0) + (Cd(l, 13, 6, 19) ? 3 : 0) + (Cd(l, 21, 6, 27) ? 3 : 0) + (Cd(l, 28, 14, 42) ? 1 : 0)
         + (("MF<".Contains(l[20])) ? 1 : 0) + (Regex.IsMatch(l.Substring(10, 3), "^[A-Z]{3}$") ? 1 : 0);
 
-    public static MrzResult? Parsea(IEnumerable<string> lineas)
+    // número + control, país, nacimiento + control, sexo, caducidad + control: lo que va delante del relleno de la línea 2
+    static readonly Regex ReNucleo = new(
+        "^(?<num>[A-Z0-9<]{9})(?<cd>[0-9])(?<pais>[A-Z0-9<]{2,3})(?<nac>[0-9A-Z]{6})(?<cdn>[0-9A-Z])(?<sexo>[MFX<])(?<cad>[0-9A-Z]{6})(?<cdc>[0-9A-Z])",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// L73: el OCR se come buena parte del relleno «&lt;&lt;&lt;» de la línea 2 (o una letra del país) y la línea no llega a 36. Pero los datos van delante y no
+    /// dependen del largo: se reconstruye la línea con lo que se reconoce y la prueba sigue siendo que cuadren los dígitos de control de las dos fechas.
+    /// </summary>
+    static string? Nucleo(string linea)
     {
+        var m = ReNucleo.Match(linea);
+        if (!m.Success) return null;
+        string Cifras(string g) => new(m.Groups[g].Value.Select(c => ADigito.GetValueOrDefault(c, c)).ToArray());
+        var l = (m.Groups["num"].Value + m.Groups["cd"].Value + m.Groups["pais"].Value.PadRight(3, '<') + Cifras("nac") + Cifras("cdn")
+                 + m.Groups["sexo"].Value + Cifras("cad") + Cifras("cdc")).PadRight(44, '<');
+        return Cd(l, 13, 6, 19) && Cd(l, 21, 6, 27) ? l : null;
+    }
+
+    /// <summary>
+    /// La línea 1 de la banda («P&lt;PAIS APELLIDOS&lt;&lt;NOMBRES»), con las líneas ya limpias: primer apellido, segundo y nombre. Sin dígitos de control: lo que salga de aquí
+    /// va siempre a revisar. La primera línea que tenga la forma; null si ninguna.
+    /// </summary>
+    internal static (string? primer, string? segundo, string nombre)? Nombres(IEnumerable<string> limpias)
+    {
+        foreach (var c in limpias.Where(x => x.StartsWith('P') && x.Contains("<<")))
+        {
+            var cuerpo = c.Length > 5 ? c[5..].TrimEnd('<') : "";
+            if (PartesDelCuerpo(cuerpo) is not { } partes) continue;
+            var (ap, no) = partes;
+            var (primer, segundo) = CortaApellidos(ap, Mejoras.L16_ParticulaTd3);
+            return (primer, segundo, string.Join(" ", no));
+        }
+        return null;
+    }
+
+    public static MrzResult? Parsea(IEnumerable<string> entrada) => Parsea(entrada, false);
+
+    /// <param name="porFechas">L87: último recurso, con una línea 2 sin principio: se ancla en las dos fechas. No va antes de probar la otra lectura, que a veces la trae entera.</param>
+    public static MrzResult? Parsea(IEnumerable<string> entrada, bool porFechas)
+    {
+        var lineas = entrada as IReadOnlyCollection<string> ?? entrada.ToList();
         var crudas = lineas.Where(Mrz.ParecidaAMrz).Select(Limpia).Where(s => s.Length is >= 36 and <= 48).ToList();
-        if (crudas.Count == 0) return null;
+        var largas = lineas.Select(Limpia).Where(s => s.Length >= 28).ToList();
+        var nucleo = Mejoras.L73_Td3SinRelleno ? largas.Select(Nucleo).FirstOrDefault(n => n != null) : null;
+        if (nucleo == null && porFechas && Mejoras.L87_Td3ConElPrincipioPerdido)   // L87
+            nucleo = largas.Select(Td3Parcial.NucleoPorFechas).FirstOrDefault(n => n != null);
+        if (crudas.Count == 0 && nucleo == null) return null;
         string? mejor = null; int mp = -1;
         foreach (var c in crudas)
             foreach (var v in A44(c))
@@ -62,8 +138,9 @@ public static class MrzTd3
                 var a = Aplica2(v); int p = Puntos(a);
                 if (p > mp) { mp = p; mejor = a; }
             }
+        if (nucleo != null && (mejor == null || !Cd(mejor, 13, 6, 19) || !Cd(mejor, 21, 6, 27))) mejor = nucleo;
         if (mejor == null || !Cd(mejor, 13, 6, 19) || !Cd(mejor, 21, 6, 27)) return null;   // las dos fechas con su dígito de control
-        var res = new MrzResult { Reparada = true };
+        var res = new MrzResult { Reparada = true, EsTd3 = true };
         var num = mejor[..9].TrimEnd('<'); res.NumeroSoporte = num.Length > 0 ? num : null;
         if (!Cd(mejor, 0, 9, 9)) res.Dudosos.Add("numero_soporte");
         res.FechaNacimiento = Mrz.AAMMDDaFecha(mejor.Substring(13, 6), false);
@@ -71,25 +148,17 @@ public static class MrzTd3
         var sexo = mejor[20]; res.Sexo = sexo is 'M' or 'F' ? sexo.ToString() : null;
         var (cod, rep, conocido) = Paises.Repara(mejor.Substring(10, 3).Replace("<", ""));
         res.Nacionalidad = cod.Length > 0 ? cod : null;
+        if (Mejoras.L73_Td3SinRelleno && !conocido)
+        {
+            // El pasaporte imprime el mismo código arriba, suelto: si solo hay uno, es ese (a revisar).
+            var sueltos = lineas.Select(l => l.Trim()).Where(l => l.Length == 3 && Paises.Repara(l) is { conocido: true, reparado: false }).Distinct().ToList();
+            if (sueltos.Count == 1) res.Nacionalidad = sueltos[0];
+        }
         if (rep || !conocido) res.Dudosos.Add("nacionalidad");
         if (res.FechaNacimiento == null) return null;
         // Línea 1 (sin dígitos de control): P<PAIS APELLIDOS<<NOMBRES
-        foreach (var c in crudas.Where(x => x.StartsWith('P') && x.Contains("<<")))
-        {
-            var cuerpo = c.Length > 5 ? c[5..].TrimEnd('<') : "";
-            int ix = cuerpo.IndexOf("<<", StringComparison.Ordinal);
-            if (ix < 1) continue;
-            var ap = cuerpo[..ix].Split('<', StringSplitOptions.RemoveEmptyEntries); var no = cuerpo[(ix + 2)..].Split('<', StringSplitOptions.RemoveEmptyEntries);
-            if (ap.Length == 0 || no.Length == 0 || !ap.All(a => Regex.IsMatch(a, "^[A-Z]{2,}$")) || !no.All(a => Regex.IsMatch(a, "^[A-Z]{2,}$"))) continue;
-            res.PrimerApellido = ap[0]; res.SegundoApellido = ap.Length > 1 ? string.Join(" ", ap.Skip(1)) : null; res.Nombre = string.Join(" ", no);
-            if (Mejoras.L16_ParticulaTd3 && ap.Length > 1 && ParticulasAp.Contains(ap[0]))
-            {
-                // L16: «EL<EJEMPLO» es un solo apellido con partícula, no «EL» + «EJEMPLO»: se une la partícula (y las que la siguen) con la palabra siguiente.
-                int n = 1; while (n < ap.Length - 1 && ParticulasAp.Contains(ap[n])) n++;
-                res.PrimerApellido = string.Join(" ", ap.Take(n + 1)); res.SegundoApellido = ap.Length > n + 1 ? string.Join(" ", ap.Skip(n + 1)) : null;
-            }
-            break;
-        }
+        var conNombres = nucleo == null ? crudas : lineas.Where(Mrz.ParecidaAMrz).Select(Limpia).ToList();
+        if (Nombres(conNombres) is { } nombres) (res.PrimerApellido, res.SegundoApellido, res.Nombre) = nombres;
         foreach (var c in new[] { "primer_apellido", "segundo_apellido", "nombre" }) res.Dudosos.Add(c);   // sin dígito de control
         return res;
     }

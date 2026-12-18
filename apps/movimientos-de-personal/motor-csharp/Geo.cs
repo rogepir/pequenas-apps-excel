@@ -1,4 +1,4 @@
-using System.IO.Compression;
+﻿using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -120,8 +120,15 @@ public static class Geo
         return cods.Count == 1 ? cods[0] : null;
     }
 
-    public static List<string> CpsDePoblacion(string? poblacion, string? provincia = null) =>
-        string.IsNullOrEmpty(poblacion) ? new() : CodigosNacional(poblacion, provincia);
+    /// <param name="estricto">L65: solo los códigos del municipio EN esa provincia. Si el municipio no está en ella, o no hay provincia y el nombre existe en
+    /// varias, ninguno: no se tira de un municipio homónimo de otra provincia.</param>
+    public static List<string> CpsDePoblacion(string? poblacion, string? provincia = null, bool estricto = false)
+    {
+        if (string.IsNullOrEmpty(poblacion)) return new();
+        if (!estricto) return CodigosNacional(poblacion, provincia);
+        var filas = FilasDelMunicipio(Norm(poblacion), provincia, Mejoras.L41_PoblacionEsMunicipio, estricto: true);
+        return filas.Select(f => f.NProv).Distinct().Count() > 1 ? new() : CodigosDe(filas);
+    }
 
     public static (string? nombre, bool validada) NormalizaProvincia(string? texto)
     {
@@ -156,8 +163,8 @@ public static class Geo
 
     // ================= L41: la población es el MUNICIPIO, no la localidad =================
     // El listado de códigos postales (pgeocode) trae, para algunos municipios, solo sus localidades con el formato
-    // «Localidad (Municipio)» o «Localidad (Municipio, Artículo)». Lo que valida entonces es una localidad. La petición MP-5
-    // es devolver el municipio. El listado NO dice qué paréntesis es un municipio (a veces es una parroquia, una partida o una
+    // «Localidad (Municipio)» o «Localidad (Municipio, Artículo)». Lo que valida entonces es una localidad. En un contrato
+    // va el municipio. El listado NO dice qué paréntesis es un municipio (a veces es una parroquia, una partida o una
     // urbanización), así que el municipio solo se devuelve con pruebas; si no las hay, se deja lo de hoy.
 
     static readonly Regex ReGrupo = new(@"\(([^)]*)\)", RegexOptions.CultureInvariant);
@@ -329,6 +336,8 @@ public static class Geo
     {
         var filas = Filas().Where(f => f.NPob == np).ToList();
         if (conLocalidades && IndiceMunicipios().PorGrupo.TryGetValue(np, out var locs)) filas = filas.Union(locs).ToList();
+        // L65: un listado pone «L'Hospitalet de Llobregat» y el otro «Hospitalet de Llobregat, L'»: es el mismo municipio.
+        if (filas.Count == 0 && Mejoras.L65_CpDeOtroPapel && ArticuloAlFinal(np) is { } alReves) return FilasDelMunicipio(alReves, provincia, conLocalidades, estricto);
         if (string.IsNullOrEmpty(provincia)) return filas;
         var nv = Norm(provincia);
         var por = filas.Where(f => f.NProv == nv).ToList();
@@ -337,11 +346,18 @@ public static class Geo
         return estricto && IndiceMunicipios().Propios.ContainsKey(nv) ? new() : filas;
     }
 
+    /// <summary>«L HOSPITALET DE X» → «HOSPITALET DE X L» (nombres ya normalizados); null si no empieza por artículo.</summary>
+    static string? ArticuloAlFinal(string np)
+    {
+        var m = Regex.Match(np, "^(L|LA|EL|ELS|LES|LAS|LOS|SA|SES|ES|A|O|AS|OS) (.{3,})$", RegexOptions.CultureInvariant);
+        return m.Success && !m.Groups[2].Value.EndsWith(" " + m.Groups[1].Value, StringComparison.Ordinal) ? $"{m.Groups[2].Value} {m.Groups[1].Value}" : null;
+    }
+
     static List<string> CodigosDe(List<Fila> filas) =>
         filas.Select(f => f.Cp).Where(c => c.Length > 0).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
 
     // ================= L42: código postal por combinación de datos =================
-    // Qué se puede saber con lo que hay en datos/ (medido): el callejero solo cubre las provincias de Barcelona (384 de 398 códigos)
+    // Qué se puede saber con lo que hay en datos/ (medido en el banco de pruebas): el callejero solo cubre las provincias de Barcelona (384 de 398 códigos)
     // y Girona (230 de 248) y un único código de Tarragona. Fuera de ahí NO hay calle que consultar. Dentro, una calle es única en el 88-99 % de los
     // casos entre los códigos de los municipios grandes (los únicos con varios códigos: 10 en Barcelona, 1 en Girona).
 

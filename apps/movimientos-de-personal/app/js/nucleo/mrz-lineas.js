@@ -129,6 +129,7 @@
   raiz.App.mrzLineas = {
     RELLENO,
     parecida,
+    limpiarLinea,
     candidatas,
     ajustar,
     comoCifras,

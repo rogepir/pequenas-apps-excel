@@ -21,7 +21,7 @@ public sealed partial class OcrEngine
         if (rh <= 0 || rw <= 0) return new();
         using var rs = new Mat(); Cv2.Resize(img, rs, new Size(rw, rh));
         var datos = new float[3 * rh * rw];
-        Normaliza(rs, datos, 0.5f, 0.5f);
+        if (detV6) NormalizaImageNet(rs, datos, detInvierte); else Normaliza(rs, datos, 0.5f, 0.5f);   // L70: v6 usa media/desviación de ImageNet
         var entrada = new DenseTensor<float>(datos, new[] { 1, 3, rh, rw });
         float[] pred; int mh, mw;
         lock (bloqueo)
@@ -32,7 +32,7 @@ public sealed partial class OcrEngine
 
         // DBPostProcess
         using var seg = new Mat(mh, mw, MatType.CV_8UC1);
-        for (int y = 0; y < mh; y++) for (int x = 0; x < mw; x++) seg.Set(y, x, (byte)(pred[y * mw + x] > Thresh ? 1 : 0));
+        for (int y = 0; y < mh; y++) for (int x = 0; x < mw; x++) seg.Set(y, x, (byte)(pred[y * mw + x] > detThresh ? 1 : 0));
         using var mascara = new Mat();
         using (var k = Mat.Ones(2, 2, MatType.CV_8UC1).ToMat()) Cv2.Dilate(seg, mascara, k);
         using var bin = new Mat(); Cv2.Multiply(mascara, Scalar.All(255), bin);
@@ -42,14 +42,14 @@ public sealed partial class OcrEngine
         mapa.SetArray(pred);
 
         var cajas = new List<Point2f[]>();
-        int n = Math.Min(contornos.Length, MaxCandidates);
+        int n = Math.Min(contornos.Length, detMaxCandidatos);
         for (int i = 0; i < n; i++)
         {
             var (puntos, lado) = MiniCaja(contornos[i]);
             if (lado < MinSize) continue;
             double score = PuntuacionRapida(mapa, puntos);
-            if (BoxThresh > score) continue;
-            var expandida = Expande(puntos);
+            if (detBoxThresh > score) continue;
+            var expandida = Expande(puntos, detUnclip);
             if (expandida.Length < 3) continue;
             var (caja, lado2) = MiniCaja(expandida.Select(p => new Point((int)p.X, (int)p.Y)).ToArray());
             if (lado2 < MinSize + 2) continue;
@@ -87,6 +87,22 @@ public sealed partial class OcrEngine
         }
     }
 
+    /// <summary>L70: normalización de PP-OCRv6 (media y desviación de ImageNet por canal, orden BGR del entrenamiento; <paramref name="invierte"/> deshace el cambio RGB↔BGR de <see cref="CanalesRgbComoBgr"/>).</summary>
+    static void NormalizaImageNet(Mat bgr, float[] destino, bool invierte)
+    {
+        int h = bgr.Rows, w = bgr.Cols;
+        bgr.GetArray(out Vec3b[] px);
+        int plano = h * w;
+        const float m0 = 0.485f, m1 = 0.456f, m2 = 0.406f, s0 = 0.229f, s1 = 0.224f, s2 = 0.225f;
+        for (int i = 0; i < plano; i++)
+        {
+            byte a = invierte ? px[i].Item2 : px[i].Item0, c = px[i].Item1, b = invierte ? px[i].Item0 : px[i].Item2;
+            destino[i] = (a / 255f - m0) / s0;
+            destino[plano + i] = (c / 255f - m1) / s1;
+            destino[2 * plano + i] = (b / 255f - m2) / s2;
+        }
+    }
+
     static double Dist(Point2f a, Point2f b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
     static (Point2f[] puntos, float lado) MiniCaja(Point[] contorno)
@@ -111,7 +127,7 @@ public sealed partial class OcrEngine
         return Cv2.Mean(roi, m).Val0;
     }
 
-    static Point2f[] Expande(Point2f[] caja)
+    static Point2f[] Expande(Point2f[] caja, float unclipRatio)
     {
         // unclip: distancia = área * ratio / perímetro (Shapely), offset redondeado con Clipper
         double area = 0, per = 0;
@@ -122,7 +138,7 @@ public sealed partial class OcrEngine
         }
         area = Math.Abs(area) / 2;
         if (per <= 0) return Array.Empty<Point2f>();
-        double distancia = area * UnclipRatio / per;
+        double distancia = area * unclipRatio / per;
         var path = new Path64(caja.Select(p => new Point64((long)p.X, (long)p.Y)));   // pyclipper trunca a entero
         var co = new ClipperOffset();
         co.AddPath(path, JoinType.Round, EndType.Polygon);

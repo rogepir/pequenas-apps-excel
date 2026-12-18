@@ -9,8 +9,8 @@
 (function (raiz) {
   'use strict';
 
-  const { mrzLineas, mrzDatos, mrzFormatos } = raiz.App;
-  const { RELLENO, candidatas, ajustar, comoCifras, comoLetras } = mrzLineas;
+  const { mrzLineas, mrzDatos, mrzFormatos, td3Parcial, paises } = raiz.App;
+  const { RELLENO, candidatas, limpiarLinea, ajustar, comoCifras, comoLetras } = mrzLineas;
   const { control, leerFormato } = mrzDatos;
   const { LARGO } = mrzFormatos;
 
@@ -26,6 +26,8 @@
   const MAS_LARGA = 34;
   const TD3_MENOS = 36; // y una de pasaporte, con 36 a 48
   const TD3_MAS = 48;
+  const MAX_CIFRAS_EN_NOMBRES = 3;
+  const MIN_NUCLEO = 28; // una línea 2 de pasaporte sin relleno ni principio: número, país, fechas y controles
   const INICIO_BUSQUEDA_RELLENO = 20; // desde dónde se prueba a alargar una línea de pasaporte
   const POSICIONES_NUMERICAS_TD3 = [9, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 42, 43];
   const PUNTOS = Object.freeze({
@@ -174,9 +176,14 @@
     Number('MF<'.includes(l[20])) +
     Number(/^[A-Z]{3}$/.test(l.slice(10, 13)));
 
-  /** El pasaporte (TD3): la línea 2 que cuadra en las dos fechas y, si hay, la línea de nombres. Null si no cuadran. */
-  function leerTd3(texto, hoy) {
-    const crudas = candidatas(texto).filter((linea) => linea.length >= TD3_MENOS && linea.length <= TD3_MAS);
+  /** La línea de nombres de un pasaporte: «P<…<<…» con a lo sumo unas cifras mal leídas (la línea 2 puede empezar por P). */
+  const esLineaDeNombres = (linea) =>
+    linea.startsWith('P') &&
+    linea.includes('<<') &&
+    (linea.match(/\d/g) ?? []).length <= MAX_CIFRAS_EN_NOMBRES;
+
+  /** La mejor línea 2 de pasaporte entre las candidatas (con relleno alargado o recortado), o null. */
+  function mejorSegunda(crudas) {
     let segunda = null;
     let mejorPuntos = -1;
     for (const cruda of crudas)
@@ -188,10 +195,51 @@
           segunda = arreglada;
         }
       }
-    if (!segunda || !cuadra(segunda, 13, 6, 19) || !cuadra(segunda, 21, 6, 27)) return null;
-    const primera = crudas.find((linea) => linea.startsWith('P') && linea.includes('<<')) ?? '';
-    const zona = leerFormato('TD3', [ajustar(primera, LARGO.TD3), segunda], hoy);
-    return zona.nacimiento.fecha ? { ...zona, reparada: true } : null;
+    return segunda && cuadra(segunda, 13, 6, 19) && cuadra(segunda, 21, 6, 27) ? segunda : null;
+  }
+
+  /** Todas las líneas del texto como líneas de zona de lectura: a una sin relleno ya no se le nota que lo es. */
+  const todasLimpias = (texto) => String(texto).split(/\r?\n/).map(limpiarLinea);
+
+  /**
+   * La línea 2 cuando el OCR le ha comido el relleno (que no llega al largo mínimo) o el principio: los datos van
+   * delante y mandan los controles de las dos fechas. `sinPrincipio`: el número y el país no se pueden leer.
+   */
+  function segundaParcial(texto) {
+    const largas = todasLimpias(texto).filter((linea) => linea.length >= MIN_NUCLEO);
+    const entera = largas.map(td3Parcial.nucleo).find(Boolean);
+    if (entera) return { segunda: entera, sinPrincipio: false };
+    const sinInicio = largas.map(td3Parcial.nucleoPorFechas).find(Boolean);
+    return { segunda: sinInicio ?? null, sinPrincipio: Boolean(sinInicio) };
+  }
+
+  /** Completa una zona de pasaporte: el país suelto si el de la banda no se entiende, y los nombres de lo impreso. */
+  function completarTd3(zona, texto, crudas, sinPrincipio) {
+    const lineas = String(texto).split(/\r?\n/);
+    const completa = { ...zona, reparada: true };
+    if (zona.paisReparado && !paises.reparar(zona.nacionalidad).conocido) {
+      const suelto = td3Parcial.paisSuelto(lineas);
+      if (suelto) completa.nacionalidad = suelto;
+    }
+    if (zona.apellidos || zona.nombre) return completa;
+    const impresas = td3Parcial.palabrasImpresas(lineas);
+    const hallados = td3Parcial.nombres(sinPrincipio ? candidatas(texto) : crudas, impresas);
+    return hallados ? { ...completa, ...hallados } : completa;
+  }
+
+  /**
+   * El pasaporte (TD3): la línea 2 que cuadra en las dos fechas y, si hay, la línea de nombres. Null si no cuadran.
+   * Si no cuadra entera se prueba con la línea 2 sin su relleno o sin su principio (ver App.td3Parcial).
+   */
+  function leerTd3(texto, hoy) {
+    const lineas = candidatas(texto);
+    const crudas = lineas.filter((linea) => linea.length >= TD3_MENOS && linea.length <= TD3_MAS);
+    let hallada = { segunda: mejorSegunda(crudas), sinPrincipio: false };
+    if (!hallada.segunda) hallada = segundaParcial(texto);
+    if (!hallada.segunda) return null;
+    const primera = crudas.find(esLineaDeNombres) ?? '';
+    const zona = leerFormato('TD3', [ajustar(primera, LARGO.TD3), hallada.segunda], hoy);
+    return zona.nacimiento.fecha ? completarTd3(zona, texto, crudas, hallada.sinPrincipio) : null;
   }
 
   // --- Visado --------------------------------------------------------------------------------------

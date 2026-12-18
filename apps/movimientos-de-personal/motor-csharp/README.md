@@ -13,15 +13,19 @@ Reconocimiento de texto (ONNX Runtime + OpenCV), orientación y enderezado de la
 sus dígitos de control, clasificador del tipo de papel, DNI y NIE, IBAN, número de la Seguridad Social, domicilio,
 códigos postales, cotejo entre documentos y caducidad.
 
-| Archivos                                                       | Qué contienen                                                                                     |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `OcrEngine*.cs`, `PilResize.cs`, `Pagina.cs`                   | Detección y reconocimiento de texto, giro y escalado de la imagen                                 |
-| `Mrz*.cs`                                                      | Lectura y reparación de la zona de lectura mecánica                                               |
-| `Clasificador*.cs`, `Documentos.cs`                            | Qué papel es cada foto, por sus palabras y sus campos                                             |
-| `Extractor*.cs`, `Nuss.cs`, `Caducidad.cs`, `Paises.cs`        | Sacar cada dato y comprobarlo                                                                     |
-| `Domicilio.cs`, `Geo.cs`, `Callejero.cs`, `CotejoDomicilio.cs` | Domicilio, código postal, población y provincia                                                   |
-| `Cotejo.cs`, `Fusion.cs`, `LectorDocumentos.cs`                | Juntar lo leído en varios papeles de la misma persona                                             |
-| `Mejoras.cs`                                                   | Interruptores de cada mejora y notas de medición sobre un banco de pruebas, sin datos de personas |
+| Archivos                                                                                                                                                                                                    | Qué contienen                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `OcrEngine*.cs`, `PilResize.cs`, `Pagina.cs`, `Enderezado.cs`                                                                                                                                               | Detección y reconocimiento de texto, giro, escalado y fotos torcidas                              |
+| `PaginasDePdf.cs`, `HojaConVarios.cs`, `RecorteDeHoja.cs`                                                                                                                                                   | PDF de hasta 20 páginas y hojas que traen varios documentos (se parten y se lee cada trozo)       |
+| `Mrz*.cs`, `BandaMrz.cs`, `Td3Parcial.cs`                                                                                                                                                                   | Lectura y reparación de la zona de lectura mecánica, también cuando llega incompleta              |
+| `Clasificador*.cs`, `ClasificaPorRotulos.cs`, `Documentos.cs`                                                                                                                                               | Qué papel es cada foto, por sus palabras, sus rótulos y sus campos                                |
+| `DatosDelAnverso*.cs`, `DatosDelPasaporte*.cs`, `DatosDelCertificadoNie.cs`, `RotuloYValor.cs`                                                                                                              | Datos impresos de cada documento, leídos por la posición de su rótulo                             |
+| `Extractor*.cs`, `DniONie.cs`, `Iban.cs`, `Nuss.cs`, `Caducidad.cs`, `Paises*.cs`                                                                                                                           | Sacar cada dato y comprobarlo                                                                     |
+| `Domicilio*.cs`, `DomicilioSinRotulo.cs`, `RestoDomicilio.cs`, `LetrasDeLaCalle.cs`, `CodigoPostalLeido.cs`, `ContrasteDomicilio.cs`, `RelecturaDeZonas.cs`, `Geo.cs`, `Callejero.cs`, `CotejoDomicilio.cs` | Domicilio, código postal, población y provincia                                                   |
+| `Cotejo.cs`, `NombreSeguido.cs`, `Fusion.cs`, `LectorDocumentos.cs`                                                                                                                                         | Juntar lo leído en varios papeles de la misma persona y comprobar que es ella                     |
+| `Mejoras*.cs`                                                                                                                                                                                               | Interruptores de cada mejora y notas de medición sobre un banco de pruebas, sin datos de personas |
+
+`OcrEngine.V6.cs` y las mejoras que están apagadas en `Mejoras.cs` se probaron y no entraron; se dejan como estaban.
 
 ## Qué no está aquí
 

@@ -8,7 +8,7 @@
 (function (raiz) {
   'use strict';
 
-  const { lecturaCampos, lecturaNombres, nacionalidades } = raiz.App;
+  const { lecturaCampos, lecturaNombres, nacionalidades, repartoNombres } = raiz.App;
   const { clave } = raiz.Kit.texto;
 
   const VIA = Object.freeze({ TEXTO: 'texto', MRZ: 'mrz', CITA: 'referencia' });
@@ -19,6 +19,8 @@
     nombreMrz:
       'Leído de la zona de lectura (MRZ), que no lleva tildes ni control para los nombres: revísalo.',
     sinControl: 'Leído de la zona de lectura (MRZ), donde este dato no tiene dígito de control: revísalo.',
+    sinControlTexto:
+      'Leído solo del texto del documento, sin zona de lectura (MRZ) que lo compruebe: revísalo.',
   });
 
   const SIN_DATO = Object.freeze({ valor: '', nota: '', via: VIA.TEXTO, coincide: false });
@@ -99,9 +101,10 @@
   /** Cada dato que puede salir del texto del documento de identidad y de su MRZ: { valor, nota, via, coincide }. */
   function elegirDatos(visual, zonaLeida) {
     const zona = zonaLeida ?? SIN_MRZ;
+    const reparto = repartoNombres.deLaBanda(visual, zona);
     const datos = {
-      apellidos: elegirNombre(visual.apellidos ?? [], zona.apellidos),
-      nombre: elegirNombre(visual.nombre ?? [], zona.nombre),
+      apellidos: reparto?.apellidos ?? elegirNombre(visual.apellidos ?? [], zona.apellidos),
+      nombre: reparto?.nombre ?? elegirNombre(visual.nombre ?? [], zona.nombre),
       dni: elegirDocumento(visual, zonaLeida),
       sexo: elegir(lecturaCampos.sexo(visual.sexo ?? ''), zona.sexo, false, NOTA.sinControl),
       nacionalidad: elegir(

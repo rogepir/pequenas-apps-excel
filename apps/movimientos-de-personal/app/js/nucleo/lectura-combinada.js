@@ -11,13 +11,20 @@
 (function (raiz) {
   'use strict';
 
-  const { clasificador, identidad, identidadDocumento, cotejo, lecturaAvisos } = raiz.App;
+  const { clasificador, identidad, identidadDocumento, cotejo, lecturaAvisos, codigoPostalLeido } = raiz.App;
+  const { padronContraste } = raiz.App;
   const { TIPOS_DE_BANCO, ROTULO } = clasificador;
   const { NIVEL, aviso } = lecturaAvisos;
 
   // Lo que solo se lee del texto de su página (no tiene MRZ con la que contrastarlo).
   const SOLO_DEL_TEXTO = ['domicilio', 'cp', 'poblacion', 'provincia', 'iban', 'nuss'];
   const SEXO = { F: 'Mujer', M: 'Hombre' };
+  const FRASE_PADRON =
+    'El volante de empadronamiento trae otro domicilio (otra población u otra calle) que el documento de identidad: revisa cuál es el vigente.';
+  const FRASE_CP = {
+    mismaCalle: 'leído en otro papel, con la misma calle que el documento de identidad',
+    mismoMunicipio: 'leído en otro papel del mismo municipio, pero sin la misma dirección: revísalo',
+  };
 
   /** El DNI/NIE con el que se identifica una página: el del texto o, si no lo trae, el de su MRZ comprobada. */
   function documentoDePagina(pagina) {
@@ -26,7 +33,14 @@
   }
 
   /** Los DNI/NIE distintos que identifican a las páginas; más de uno quiere decir que son varias personas. */
-  const documentosDeIdentidad = (paginas) => [...new Set(paginas.map(documentoDePagina).filter(Boolean))];
+  function documentosDeIdentidad(paginas) {
+    const distintos = [];
+    for (const documento of paginas.map(documentoDePagina).filter(Boolean)) {
+      if (!distintos.some((visto) => raiz.App.dniONie.mismoNumero(visto, documento)))
+        distintos.push(documento);
+    }
+    return distintos;
+  }
 
   /** ¿Coincide el titular de cada cuenta (certificado o app del banco) con la persona? Ámbar si no (L-14); `null` si no hay con qué compararlo. */
   function titularesDeCuentas(paginas, valores, nombreDelBanco) {
@@ -56,8 +70,8 @@
     };
   }
 
-  const dondeEstaEnLasFotos = ({ rotulo, archivo, pagina, via }) =>
-    `${rotulo} (archivo ${archivo}${pagina > 1 ? `, página ${pagina}` : ''})${via === identidadDocumento.VIA.MRZ ? ' · zona MRZ' : ''}`;
+  const dondeEstaEnLasFotos = ({ rotulo, archivo, pagina, trozo, via }) =>
+    `${rotulo} (archivo ${archivo}${pagina > 1 ? `, página ${pagina}` : ''}${trozo ? `, parte ${trozo}` : ''})${via === identidadDocumento.VIA.MRZ ? ' · zona MRZ' : ''}`;
 
   /**
    * El origen de un dato para la pantalla: { fuentes, confirmadoPor, confirmado, texto }. `fuentes`, los papeles de
@@ -74,7 +88,7 @@
       ...(resuelto.confirmadoPor ?? []),
     ]);
     const confirmado = documentos >= 2;
-    const comprobado = paginas[resuelto.fuentes[0].pagina].comprobado?.[dato];
+    const comprobado = resuelto.comprobado ?? paginas[resuelto.fuentes[0].pagina].comprobado?.[dato];
     const texto = [
       dondeEstaEnLasFotos(fuentes[0]),
       comprobado,
@@ -105,6 +119,30 @@
       if (resuelto) datos[dato] = resuelto;
     }
     return datos;
+  }
+
+  /**
+   * El código postal que el documento de identidad no imprime, escrito en otro papel del expediente (Seguridad
+   * Social, banco) y del mismo municipio. En ámbar salvo que esa hoja traiga también la dirección de la persona.
+   */
+  function codigoPostalDeOtroPapel(paginas, elegidos) {
+    if (elegidos.cp || !elegidos.poblacion) return null;
+    const { poblacion, provincia, domicilio } = elegidos;
+    const hallazgo = codigoPostalLeido.buscar(paginas, poblacion.valor, provincia?.valor, domicilio?.valor);
+    if (!hallazgo) return null;
+    return {
+      valor: hallazgo.cp,
+      nota: hallazgo.mismaDireccion ? '' : FRASE_CP.mismoMunicipio,
+      comprobado: hallazgo.mismaDireccion ? FRASE_CP.mismaCalle : FRASE_CP.mismoMunicipio,
+      fuentes: [{ pagina: hallazgo.pagina, via: identidadDocumento.VIA.TEXTO }],
+    };
+  }
+
+  /** Si un volante de empadronamiento trae otro domicilio, el del documento de identidad va a revisar entero. */
+  function avisarSiElPadronDifiere(paginas, valores, notas) {
+    if (!valores.domicilio || notas.domicilio || !padronContraste.difiere(paginas, valores)) return;
+    for (const dato of ['domicilio', 'poblacion', 'provincia', 'cp'])
+      if (valores[dato]) notas[dato] = [notas[dato], FRASE_PADRON].filter(Boolean).join(' ');
   }
 
   /** El BIC del primer papel del banco que lo trae. */
@@ -144,6 +182,8 @@
       };
     }
     const elegidos = { ...identidad.elegirIdentidad(paginas), ...datosDeTexto(paginas) };
+    const cpDeOtro = codigoPostalDeOtroPapel(paginas, elegidos);
+    if (cpDeOtro) elegidos.cp = cpDeOtro;
     const valores = {};
     const notas = {};
     const origenes = {};
@@ -155,6 +195,7 @@
     // Si el nombre de la persona sale del propio banco, compararlo con su titular no dice nada.
     const fuenteDelNombre = elegidos.apellidos?.fuentes[0];
     const nombreDelBanco = fuenteDelNombre && TIPOS_DE_BANCO.includes(paginas[fuenteDelNombre.pagina].tipo);
+    avisarSiElPadronDifiere(paginas, valores, notas);
     const titulares = titularesDeCuentas(paginas, valores, nombreDelBanco);
     const bic = bicDe(paginas);
     if (origenes.iban)

@@ -122,7 +122,7 @@
           <p class="ayuda">
             Suelta fotos o PDF del DNI o NIE (anverso y reverso), del pasaporte, de la tarjeta de residencia,
             del permiso de conducir, del resguardo de extranjería, del certificado de la UE, del certificado o
-            la app del banco, del papel de la Seguridad Social o de una nómina (de cada PDF se leen hasta 10
+            la app del banco, del papel de la Seguridad Social o de una nómina (de cada PDF se leen hasta 20
             páginas). La lectura se hace en este ordenador: las fotos y los PDF no se envían a ningún sitio ni
             se guardan. Es un apoyo, no un sustituto de revisar: cada dato leído queda marcado y pasa las
             mismas comprobaciones que si lo escribieras.
@@ -309,22 +309,31 @@
     <script src="js/nucleo/finiquito.js"></script>
     <script src="js/nucleo/armado.js"></script>
     <script src="js/nucleo/texto-ocr.js"></script>
+    <script src="js/nucleo/enderezado.js"></script>
     <script src="js/nucleo/renglones.js"></script>
     <script src="js/nucleo/caducidad.js"></script>
     <script src="js/nucleo/paises.js"></script>
     <script src="js/nucleo/nacionalidades.js"></script>
+    <script src="js/nucleo/dni-o-nie.js"></script>
     <script src="js/nucleo/mrz-lineas.js"></script>
     <script src="js/nucleo/mrz-formatos.js"></script>
     <script src="js/nucleo/mrz-datos.js"></script>
+    <script src="js/nucleo/rotulo-valor.js"></script>
+    <script src="js/nucleo/paises-nombres.js"></script>
+    <script src="js/nucleo/pasaporte-rotulos.js"></script>
+    <script src="js/nucleo/pasaporte-datos.js"></script>
+    <script src="js/nucleo/td3-parcial.js"></script>
     <script src="js/nucleo/mrz-repara.js"></script>
     <script src="js/nucleo/mrz.js"></script>
     <script src="js/nucleo/nombres-mrz.js"></script>
+    <script src="js/nucleo/buscadores-banco.js"></script>
     <script src="js/nucleo/buscadores.js"></script>
     <script src="js/nucleo/buscadores-anverso.js"></script>
     <script src="js/nucleo/clasificador-tipos.js"></script>
     <script src="js/nucleo/clasificador-texto.js"></script>
     <script src="js/nucleo/clasificador-acumulador.js"></script>
     <script src="js/nucleo/clasificador-senales.js"></script>
+    <script src="js/nucleo/clasificador-rotulos.js"></script>
     <script src="js/nucleo/clasificador-senales-papeles.js"></script>
     <script src="js/nucleo/clasificador.js"></script>
     <script src="js/nucleo/lectura-nombres.js"></script>
@@ -333,15 +342,31 @@
     <script src="js/nucleo/lectura-extranjeria.js"></script>
     <script src="js/nucleo/lectura-papeles.js"></script>
     <script src="js/nucleo/cajas.js"></script>
+    <script src="js/nucleo/cotejo-orden.js"></script>
     <script src="js/nucleo/cotejo.js"></script>
     <script src="js/nucleo/geografia-tabla.js"></script>
     <script src="js/nucleo/geografia.js"></script>
     <script src="js/nucleo/callejero-via.js"></script>
     <script src="js/nucleo/callejero.js"></script>
+    <script src="js/nucleo/letras-de-la-calle.js"></script>
+    <script src="js/nucleo/resto-domicilio.js"></script>
+    <script src="js/nucleo/contraste-domicilio.js"></script>
+    <script src="js/nucleo/domicilio-final.js"></script>
     <script src="js/nucleo/domicilio-bloque.js"></script>
+    <script src="js/nucleo/domicilio-sin-etiqueta.js"></script>
+    <script src="js/nucleo/domicilio-papel.js"></script>
     <script src="js/nucleo/domicilio.js"></script>
+    <script src="js/nucleo/codigo-postal-leido.js"></script>
+    <script src="js/nucleo/padron-contraste.js"></script>
+    <script src="js/nucleo/anverso-posicion.js"></script>
+    <script src="js/nucleo/lectura-anverso.js"></script>
+    <script src="js/nucleo/lectura-pasaporte.js"></script>
+    <script src="js/nucleo/lectura-certificado-nie.js"></script>
     <script src="js/nucleo/lectura-paginas.js"></script>
+    <script src="js/nucleo/reparto-nombres.js"></script>
     <script src="js/nucleo/identidad-documento.js"></script>
+    <script src="js/nucleo/identidad-ajena.js"></script>
+    <script src="js/nucleo/identidad-dni.js"></script>
     <script src="js/nucleo/identidad.js"></script>
     <script src="js/nucleo/lectura-avisos.js"></script>
     <script src="js/nucleo/lectura-combinada.js"></script>
@@ -349,7 +374,9 @@
     <script src="js/nucleo/inclinacion.js"></script>
     <script src="js/nucleo/paginas-pdf.js"></script>
     <script src="js/nucleo/entrada-lectura.js"></script>
+    <script src="js/nucleo/rescate-numero.js"></script>
     <script src="js/nucleo/rescates.js"></script>
+    <script src="js/nucleo/hoja-con-varios.js"></script>
     <script src="js/nucleo/trabajadores.js"></script>
     <script src="js/nucleo/cifrado.js"></script>
     <script src="js/nucleo/almacen-cifrado.js"></script>
@@ -372,6 +399,7 @@
     <script src="js/pantalla/lectura-tanda.js"></script>
     <script src="js/pantalla/lectura-zona.js"></script>
     <script src="js/pantalla/lectura-pagina.js"></script>
+    <script src="js/pantalla/lectura-contexto.js"></script>
     <script src="js/pantalla/lectura-origen.js"></script>
     <script src="js/pantalla/lectura-resultado.js"></script>
     <script src="js/pantalla/lectura.js"></script>

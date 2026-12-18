@@ -14,7 +14,7 @@
   const PARECIDO_MUNICIPIO = 0.86;
   const MIN_LETRAS_MUNICIPIO = 4;
   const ANCHO_CODIGO_CORTO = 3; // en la tabla, un código de la provincia lleva solo sus tres últimas cifras
-  const ARTICULO_DETRAS = /^(.+), (el|la|los|las|l'|els|les|a|o|as|os|lo|es|sa|ses)$/i;
+  const ARTICULO_DETRAS = /^(.+),\s*(el|la|los|las|l'|l|els|les|a|o|as|os|lo|es|sa|ses)$/i;
 
   /** `001-003 010` de la provincia 28 → 28001, 28002, 28003 y 28010 (los de cinco cifras van tal cual). */
   function codigosDe(texto, provincia) {
@@ -112,7 +112,8 @@
    * @param {{cp?: string, provincia?: string}} [contexto]  código postal y código de provincia ya conocidos
    */
   function buscarMunicipio(texto, { cp = '', provincia = '' } = {}) {
-    const buscado = forma(texto);
+    // «Hospitalet de Llobregat, L'» y «L'Hospitalet de Llobregat» son el mismo municipio: se busca con el artículo delante.
+    const buscado = forma(legible(String(texto ?? '').trim()));
     if (buscado.length < MIN_LETRAS_MUNICIPIO) return null;
     const exactas = indice().porClave.get(buscado);
     if (exactas) return { ...resumen(elegirHomonimo(exactas, cp, provincia)), exacto: true };
@@ -127,5 +128,24 @@
 
   const resumen = ({ mostrar, municipio }) => ({ nombre: mostrar, municipio });
 
-  raiz.App.geografiaTabla = { legible, existeCp, provinciasDeCp, municipiosDeCp, buscarMunicipio };
+  /**
+   * Los códigos postales del municipio con ese nombre, solo en esa provincia (código de dos cifras): el de otra
+   * provincia con un nombre parecido no vale. Sin provincia solo si el nombre es de un único municipio. [] si no.
+   */
+  function cpsDelMunicipio(texto, provincia = '') {
+    const encontrado = buscarMunicipio(texto, { provincia });
+    if (!encontrado) return [];
+    if (provincia) return encontrado.municipio.provincia === provincia ? encontrado.municipio.cps : [];
+    const homonimos = new Set((indice().porClave.get(forma(legible(texto))) ?? []).map((e) => e.municipio));
+    return homonimos.size === 1 ? encontrado.municipio.cps : [];
+  }
+
+  raiz.App.geografiaTabla = {
+    legible,
+    existeCp,
+    provinciasDeCp,
+    municipiosDeCp,
+    buscarMunicipio,
+    cpsDelMunicipio,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

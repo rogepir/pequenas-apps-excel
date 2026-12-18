@@ -45,7 +45,7 @@ public static class Fusion
             if (palabras.Count > 1 && palabras[^1] == "K") { palabras.RemoveAt(palabras.Count - 1); cambia = true; }
             for (int i = 0; i < palabras.Count; i++)
             {
-                var w = Plano(palabras[i]);
+                var w = Texto.Plano(palabras[i]);
                 if (w.Length < 3) continue;
                 if (fichas.Contains(w)) continue;
                 var cerca = fichas.Where(t => Math.Abs(t.Length - w.Length) <= 1 && Lev(t, w) == 1).ToList();
@@ -57,20 +57,19 @@ public static class Fusion
         }
     }
 
-    static string Plano(string s) => Regex.Replace(Texto.Mayus(Texto.SinAcentos(s)), @"[^A-Z0-9]", "");
     static string Mayus(string s) => Texto.Colapsa(Texto.Mayus(Texto.SinAcentos(s)).Replace('/', ' ').Replace('|', ' '));
 
     /// <summary>La línea es (más o menos) esa etiqueta: tolera una o dos letras mal leídas («NOWBRE», «APELIDOS»).</summary>
     static bool Es(string linea, string etiqueta)
     {
-        var p = Plano(linea);
+        var p = Texto.Plano(linea);
         if (p.StartsWith(etiqueta)) return true;
         return p.Length >= 4 && p.Length <= etiqueta.Length + 3 && Difflib.Ratio(p.Length > etiqueta.Length ? p[..etiqueta.Length] : p, etiqueta) >= 0.78;
     }
 
     static bool EsEtiqueta(string linea)
     {
-        var p = Plano(linea);
+        var p = Texto.Plano(linea);
         if (p.Length == 0) return false;
         if (new[] { "APELLIDOS", "NOMBRE", "NACIONALIDAD", "NACIMIENTO", "EMISION", "VALIDEZ", "SEXO", "NUMSOPORTE" }.Any(e => Es(linea, e) && p.Length <= e.Length + 3)) return true;
         foreach (var e in Etiquetas) if (p == e || p.StartsWith(e) && p.Length <= e.Length + 12 && Etiquetas.Any(x => p.EndsWith(x))) return true;
@@ -90,18 +89,20 @@ public static class Fusion
     {
         var res = new Dictionary<string, string>();
         var L = lineas.Select(Mayus).ToList();
-        int iAp = L.FindIndex(l => Es(l, "APELLIDOS") || Plano(l).StartsWith("SURNAME"));
-        int iNo = L.FindIndex(l => Es(l, "NOMBRE") || Plano(l) == "NAME" || Plano(l).StartsWith("GIVENNAME"));
+        int iAp = L.FindIndex(l => Es(l, "APELLIDOS") || Texto.Plano(l).StartsWith("SURNAME"));
+        int iNo = L.FindIndex(l => Es(l, "NOMBRE") || Texto.Plano(l) == "NAME" || Texto.Plano(l).StartsWith("GIVENNAME"));
         if (iAp >= 0)
         {
             int fin = iNo > iAp ? iNo : Math.Min(L.Count, iAp + 3);
             var ap = L.Skip(iAp + 1).Take(fin - iAp - 1).Where(l => !EsEtiqueta(l) && SoloLetras.IsMatch(l)).ToList();
+            // L66: en la TIE un solo rótulo («APELLIDOS Nombres») va sobre las dos líneas: la última es el nombre.
+            if (Mejoras.L66_RotuloDeLaTie && iNo < 0 && ap.Count >= 2 && Regex.IsMatch(Texto.Plano(L[iAp]), "^APELLIDOS.{0,3}NOMBRE")) { res["nombre"] = ap[^1]; ap.RemoveAt(ap.Count - 1); }
             if (ap.Count >= 1) res["primer_apellido"] = ap[0];
             if (ap.Count >= 2) res["segundo_apellido"] = string.Join(" ", ap.Skip(1));
         }
         if (iNo >= 0 && iNo + 1 < L.Count && !EsEtiqueta(L[iNo + 1]) && SoloLetras.IsMatch(L[iNo + 1])) res["nombre"] = L[iNo + 1];
         // Valores sueltos tras SEXO / NACIONALIDAD / NACIMIENTO (el OCR los suele devolver juntos, en orden)
-        int iSx = L.FindIndex(l => Plano(l).StartsWith("SEXO") || Plano(l) == "SEX");
+        int iSx = L.FindIndex(l => Texto.Plano(l).StartsWith("SEXO") || Texto.Plano(l) == "SEX");
         if (iSx >= 0)
         {
             var cola = L.Skip(iSx + 1).Where(l => !EsEtiqueta(l)).Take(8).ToList();
@@ -126,7 +127,7 @@ public static class Fusion
         return nombre.Length >= 5 ? (nombre, m.Groups[2].Value) : null;
     }
 
-    static bool Contiene(string a, string b) => Plano(a).Contains(Plano(b));
+    static bool Contiene(string a, string b) => Texto.Plano(a).Contains(Texto.Plano(b));
 
     /// <summary>Completa en <paramref name="datos"/> lo que falte de identidad. Devuelve cuántos campos puso.</summary>
     public static int Aplica(List<Pagina> paginas, Dictionary<string, string> datos, List<string> dudosos, List<string> notas,
@@ -134,7 +135,14 @@ public static class Fusion
     {
         int puestos = 0; var deAnverso = new HashSet<string>();
         bool Falta(string k) => !datos.ContainsKey(k) || datos[k].Length == 0;
-        string[] campos = hayMrz ? new[] { "sexo", "fecha_nacimiento", "nacionalidad" }   // con MRZ válida, un apellido vacío puede ser real: no se toca
+        // L44: con MRZ válida, un apellido vacío puede ser real (mucha gente tiene uno solo), así que los apellidos
+        // no se tocan. Pero «nombre» vacío NO es real: nadie se llama solo por los apellidos. Pasa cuando el OCR
+        // se come el «<<» que separa apellidos de nombre en la línea 3 de la banda: todo se va a los apellidos y el
+        // nombre queda vacío (L14 ya lo marca a revisar). Y «validez_documento» vacío tampoco es real: la MRZ lo
+        // trae siempre, así que si falta es que su dígito de control no cuadró o la fecha no se leyó. En los dos
+        // casos el anverso lo lleva impreso con su rótulo, y Fusion ya sabe leerlo; solo faltaba dejarle probar.
+        string[] campos = hayMrz ? new[] { "sexo", "fecha_nacimiento", "nacionalidad" }
+                .Concat(Mejoras.L44_NombreYValidezConMrz ? new[] { "nombre", "validez_documento" } : Array.Empty<string>()).ToArray()
             : new[] { "primer_apellido", "segundo_apellido", "nombre", "sexo", "fecha_nacimiento", "nacionalidad", "validez_documento" };
         if (!campos.Any(Falta)) return 0;
 
@@ -161,7 +169,7 @@ public static class Fusion
             var t = LeeTitular(pag.Lineas);
             if (t == null) continue;
             var (nombre, doc) = t.Value;
-            if (datos.TryGetValue("dni_nie", out var dni) && Plano(dni) != Plano(doc)) continue;   // otra persona
+            if (datos.TryGetValue("dni_nie", out var dni) && Texto.Plano(dni) != Texto.Plano(doc)) continue;   // otra persona
             var piezas = new[] { "primer_apellido", "segundo_apellido", "nombre" }.Where(k => !Falta(k)).Select(k => datos[k]).ToList();
             if (piezas.Count == 3 && piezas.All(p => Contiene(nombre, p)))
                 notas.Add("El titular del certificado bancario coincide con el nombre leído (revisa igualmente el reparto de nombre y apellidos).");
@@ -190,32 +198,31 @@ public static class Fusion
     static readonly HashSet<string> Particulas = new() { "DE", "DEL", "LA", "LAS", "LOS", "EL", "DA", "DAS", "DO", "DOS", "SAN", "SANTA", "VAN", "VON", "DER", "DI" };
 
     /// <summary>
-    /// L12: la MRZ separa los apellidos con «&lt;» igual que separa las palabras de un apellido compuesto («DEL&lt;VALLE&lt;EJEMPLO»), así que «DEL VALLE / EJEMPLO»
-    /// se leía como «DEL / VALLE EJEMPLO». Si el anverso del mismo documento da las mismas letras en otro reparto, se adopta el del anverso; si no hay anverso,
+    /// L12: la MRZ separa los apellidos con «&lt;» igual que separa las palabras de un apellido compuesto («DEL&lt;RIO&lt;MUESTRA»), así que «DEL RIO / MUESTRA»
+    /// se leía como «DEL / RIO MUESTRA». Si el anverso del mismo documento da las mismas letras en otro reparto, se adopta el del anverso; si no hay anverso,
     /// se une la partícula inicial («DE», «DEL», «DE LA»…) con el apellido siguiente.
     /// </summary>
     public static void AjustaApellidos(List<Pagina> paginas, Dictionary<string, string> datos, List<string> notas)
     {
         if (!datos.TryGetValue("primer_apellido", out var a1) || a1.Length == 0) return;
         datos.TryGetValue("segundo_apellido", out var a2); a2 ??= "";
-        var mrzPlano = Plano(a1 + a2);
+        var mrzPlano = Texto.Plano(a1 + a2);
         foreach (var pag in paginas.Where(p => p.Tipo == Clasificador.DniAnverso))
         {
             var d = LeeAnverso(pag.Lineas);
             if (!d.TryGetValue("primer_apellido", out var f1)) continue;
             d.TryGetValue("segundo_apellido", out var f2); f2 ??= "";
-            if (Plano(f1 + f2) != mrzPlano) continue;          // el anverso no coincide letra por letra: no se fía
-            if (Plano(f1) == Plano(a1)) return;                 // ya coincide el reparto
+            if (Texto.Plano(f1 + f2) != mrzPlano) continue;          // el anverso no coincide letra por letra: no se fía
+            if (Texto.Plano(f1) == Texto.Plano(a1)) return;                 // ya coincide el reparto
             datos["primer_apellido"] = f1; if (f2.Length > 0) datos["segundo_apellido"] = f2; else datos.Remove("segundo_apellido");
             notas.Add("Reparto de apellidos tomado del anverso del documento (la banda MRZ no distingue apellidos compuestos).");
             return;
         }
-        var partes = (a1 + " " + a2).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
-        if (partes.Count < 3 || a1.Contains(' ') || !Particulas.Contains(partes[0])) return;   // solo el caso «PARTÍCULA / RESTO…»
-        int n = 1; while (n < partes.Count - 1 && Particulas.Contains(partes[n])) n++;          // DE LA / DE LOS…
-        if (n >= partes.Count - 1 && partes.Count - n < 1) return;
-        datos["primer_apellido"] = string.Join(" ", partes.Take(n + 1)); datos["segundo_apellido"] = string.Join(" ", partes.Skip(n + 1));
-        if (datos["segundo_apellido"].Length == 0) datos.Remove("segundo_apellido");
+        var partes = (a1 + " " + a2).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length < 3 || a1.Contains(' ') || !Particulas.Contains(partes[0])) return;   // solo el caso «PARTÍCULA / RESTO…»
+        var (primero, segundo) = MrzTd3.CortaApellidos(partes, conParticulas: true, Particulas);   // DE LA / DE LOS…
+        datos["primer_apellido"] = primero;
+        if (segundo != null) datos["segundo_apellido"] = segundo; else datos.Remove("segundo_apellido");
         notas.Add("Apellido compuesto con partícula unido (revisa el reparto de apellidos).");
     }
 }

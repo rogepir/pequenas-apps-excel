@@ -2,7 +2,7 @@
 
 /**
  * Prueba de pantalla de la lectura completa con Chrome real y la página abierta desde el disco (file://, como
- * con doble clic): PDF de varias páginas (con pdf.js local), más de 10 páginas, un PDF roto, el recorte de la
+ * con doble clic): PDF de varias páginas (con pdf.js local), más de 20 páginas, un PDF roto, el recorte de la
  * foto junto a cada campo con su origen, los rescates (banda de la MRZ), cancelar la lectura a medias y que la
  * pantalla siga usable, y que al quitar las fotos se tiren los recortes. Los PDF de prueba se crean al
  * empezar con Pillow a partir de las fotos de demo/documentos/ (no se escribe nada en demo/).
@@ -19,8 +19,8 @@ const { abrirNavegador } = require('../../../comun/pruebas/navegador');
 const { vigilancia, esperarLectura, valorDe, ESPERA_LECTURA_MS } = require('./ayuda-pantalla');
 
 const CREAR_PDF = path.join(__dirname, 'crear_pdf_de_prueba.py');
-const MAX_PAGINAS_PDF = 10;
-const PAGINAS_DEL_PDF_LARGO = 12;
+const MAX_PAGINAS_PDF = 20;
+const PAGINAS_DEL_PDF_LARGO = 22;
 const IBAN_DEMO = 'ES43 9999 0001 4199 8698 7973';
 const NUSS_DEMO = '15 00005706 56';
 const PIXEL_CLARO = 200; // un canal por debajo de esto es «tinta»
@@ -145,17 +145,17 @@ async function pruebaCasoOchoConPdf(navegador) {
   await pagina.close();
 }
 
-/** L-01: de un PDF de 12 páginas se leen 10 y se avisa. */
+/** L-01: de un PDF de 22 páginas se leen 20 y se avisa. */
 async function pruebaPdfLargo(navegador) {
-  const pdf = crearPdf('doce.pdf', [foto('caso-1-limpio', 'banco.png')], PAGINAS_DEL_PDF_LARGO);
-  const pagina = await nuevaPagina(navegador, 'pdf-12');
+  const pdf = crearPdf('largo.pdf', [foto('caso-1-limpio', 'banco.png')], PAGINAS_DEL_PDF_LARGO);
+  const pagina = await nuevaPagina(navegador, 'pdf-22');
   await pagina.setInputFiles('#lectura-archivos', pdf);
   await esperarLectura(pagina, MAX_PAGINAS_PDF);
   assert.equal((await estados(pagina)).filter((estado) => estado === 'listo').length, MAX_PAGINAS_PDF);
   const aviso = await pagina.textContent('#lectura-limites');
-  assert.match(aviso, /«doce\.pdf» tiene 12 páginas/);
-  assert.match(aviso, /10 primeras/);
-  assert.match(await pagina.textContent('#lectura-paginas > li:last-child'), /página 10 de 12/);
+  assert.match(aviso, /«largo\.pdf» tiene 22 páginas/);
+  assert.match(aviso, /20 primeras/);
+  assert.match(await pagina.textContent('#lectura-paginas > li:last-child'), /página 20 de 22/);
   assert.equal(await valorDe(pagina, 'iban'), IBAN_DEMO);
   await pagina.close();
 }
@@ -177,7 +177,7 @@ async function pruebaPdfRoto(navegador) {
 
 /** L-04: cancelar a medias deja lo leído, marca lo que falta y la pantalla se puede seguir usando. */
 async function pruebaCancelar(navegador) {
-  const pdf = crearPdf('doce-cancelar.pdf', [foto('caso-1-limpio', 'banco.png')], PAGINAS_DEL_PDF_LARGO);
+  const pdf = crearPdf('largo-cancelar.pdf', [foto('caso-1-limpio', 'banco.png')], PAGINAS_DEL_PDF_LARGO);
   const pagina = await nuevaPagina(navegador, 'cancelar');
   await pagina.setInputFiles('#lectura-archivos', pdf);
   await pagina.waitForFunction(
@@ -186,7 +186,7 @@ async function pruebaCancelar(navegador) {
     { timeout: ESPERA_LECTURA_MS },
   );
   assert.equal(await pagina.locator('#lectura-tanda').isVisible(), true, 'mientras se lee hay barra y botón');
-  assert.match(await pagina.textContent('#lectura-tanda-texto'), /Leyendo \d+ de 10/);
+  assert.match(await pagina.textContent('#lectura-tanda-texto'), /Leyendo \d+ de 20/);
   assert.equal(await pagina.locator('#lectura-cancelar').isEnabled(), true);
   await pagina.click('#lectura-cancelar');
 

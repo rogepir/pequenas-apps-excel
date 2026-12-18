@@ -8,18 +8,20 @@
  *    no son domicilio.
  *  - Hacia abajo: en la tarjeta de residencia no hay etiqueta y el domicilio va debajo del lugar de nacimiento;
  *    en un documento sin etiqueta se mira también encima de él.
- * Solo devuelve las líneas del bloque; repartirlas en calle, población y provincia lo hace App.domicilio.
- * Funciones puras.
+ *  - Lo que no es dirección: la banda de la zona de lectura («ANDRES<FELIPE» no es la etiqueta «address»), un DNI/NIE
+ *    con su letra buena, la oficina que expide el documento y las etiquetas de otros bloques aunque vengan mal leídas.
+ * Solo devuelve las líneas del bloque tras la etiqueta; sin etiqueta (o con una etiqueta sin nada debajo) lo busca
+ * App.domicilioSinEtiqueta, y repartirlas en calle, población y provincia lo hace App.domicilio. Funciones puras.
  */
 (function (raiz) {
   'use strict';
 
-  const { textoOcr, lecturaCampos, mrzLineas, parecido, direccion } = raiz.App;
+  const { textoOcr, lecturaCampos, mrzLineas, parecido, identificadores } = raiz.App;
+  const { ESTADO } = raiz.App.constantes;
   const { clave, limpiar } = raiz.Kit.texto;
   const { ratio } = parecido;
 
   const MAX_LINEAS_BLOQUE = 4;
-  const MAX_LINEAS_ENCIMA = 4;
   const MIN_LETRAS_RUIDO = 2;
   const MIN_LETRAS_PALABRA_DE_ETIQUETA = 4;
   const MIN_LETRAS_PEGADA = 7;
@@ -27,6 +29,12 @@
   const PARECIDO_ETIQUETA_PEGADA = 0.85;
   const PARECIDO_ETIQUETA_DE_CAMPO = 0.8;
   const HOLGURA_LARGO_ETIQUETA = 3;
+  const MIN_LETRAS_RESTO_DE_ETIQUETA = 7;
+  const MAX_LETRAS_RESTO_DE_ETIQUETA = 11;
+  const PARECIDO_RESTO_DE_ETIQUETA = 0.6;
+  const MIN_LETRAS_ETIQUETA_MAL_LEIDA = 8;
+  const HOLGURA_ETIQUETA_MAL_LEIDA = 4;
+  const PARECIDO_ETIQUETA_MAL_LEIDA = 0.72;
 
   const ETIQUETAS_DE_DOMICILIO = ['domicilio', 'domicili', 'address', 'adress', 'adreca'];
   const ANCLAS_DE_NACIMIENTO = [
@@ -48,7 +56,25 @@
     'fechadeemision',
     'dateofissue',
     'numsoporte',
+    'issuingauthority',
+    'autoridadexpedidora',
   ];
+  // Las etiquetas de otros bloques que, mal leídas, no se reconocen por contener la palabra exacta.
+  const ETIQUETAS_DE_OTRO_BLOQUE = [
+    'lugardenacimiento',
+    'llocdenaixement',
+    'placeofbirth',
+    'hijoade',
+    'filliade',
+    'fillade',
+    'observaciones',
+    'remarks',
+  ];
+  // Un DNI o NIE (con su rótulo, si lo lleva): lo que no es una calle aunque esté debajo de «domicilio».
+  const DNI_NIE =
+    /(?:(?<![A-Z])(?:N\.?\s?I\.?\s?E\.?|ETN)\s*:?\s*)?(?<![A-Z0-9])(?:[XYZ][\s-]?\d{7}|\d{8})[\s-]?[A-Z](?![A-Z0-9])/gi;
+  const ROTULO_DE_DNI_NIE = /^[^XYZ0-9]*(?:N\.?\s?I\.?\s?E\.?|ETN)?[\s:]*/;
+  const SEPARADORES_DE_DNI_NIE = /[\s-]/g;
   // Lo que cierra el bloque solo si va al principio de la línea («IDESP…» es la zona de lectura; «MADRID ESP» no).
   const CIERRA_AL_EMPEZAR = ['idesp'];
   // Las etiquetas de los campos de un formulario: cierran el bloque y dan su valor directamente.
@@ -89,16 +115,48 @@
     );
   }
 
+  /**
+   * La etiqueta bilingüe «DOMICILIO / DOMICILI» sale a veces con una mitad bien leída y la otra rota: esa mitad
+   * rota, una palabra larga que se parece a «domicilio» sin llegar a serlo, no es parte de la calle.
+   */
+  function esRestoDeEtiqueta(palabra) {
+    const minuscula = palabra.toLowerCase();
+    if (minuscula.length < MIN_LETRAS_RESTO_DE_ETIQUETA || minuscula.length > MAX_LETRAS_RESTO_DE_ETIQUETA)
+      return false;
+    return ['domicilio', 'domicili'].some(
+      (canonica) => ratio(minuscula, canonica) >= PARECIDO_RESTO_DE_ETIQUETA,
+    );
+  }
+
   /** Quita la etiqueta de una línea: { tiene, resto } con lo que quede escrito junto a ella. */
   function quitarEtiqueta(linea) {
     let tiene = false;
-    const resto = linea.replace(PALABRA_LARGA, (palabra) => {
+    let resto = linea.replace(PALABRA_LARGA, (palabra) => {
       if (!esPalabraDeEtiqueta(palabra)) return palabra;
       tiene = true;
       return ' ';
     });
+    if (tiene)
+      resto = resto.replace(PALABRA_LARGA, (palabra) => (esRestoDeEtiqueta(palabra) ? ' ' : palabra));
     return { tiene, resto: limpiar(tiene ? resto.replace(SOBRAN_AL_PRINCIPIO, '') : resto) };
   }
+
+  // --- Lo que no es una dirección -------------------------------------------------------------------
+
+  /** Una línea con «<» es de la banda de la zona de lectura (o un trozo): ninguna etiqueta se imprime con ese carácter. */
+  const esDeLaBanda = (linea) => linea.includes('<');
+
+  const esDniNieValido = (coincidencia) =>
+    identificadores.documento(
+      coincidencia.toUpperCase().replace(ROTULO_DE_DNI_NIE, '').replace(SEPARADORES_DE_DNI_NIE, ''),
+    ).estado === ESTADO.VALIDO;
+
+  /** ¿Trae la línea un DNI/NIE completo y con su letra de control buena? Es el dato de otro rótulo, no una calle. */
+  const llevaDniNie = (texto) => (texto.match(DNI_NIE) ?? []).some(esDniNieValido);
+
+  /** Lo que quedó pegado a la etiqueta, sin el DNI/NIE (y su rótulo) que lleve. */
+  const quitarDniNie = (texto) =>
+    limpiar(texto.replace(DNI_NIE, (coincidencia) => (esDniNieValido(coincidencia) ? ' ' : coincidencia)));
 
   /** ¿Es una línea que no es domicilio? Un país suelto, una hora, el código del equipo o la zona de lectura. */
   function esRuido(texto) {
@@ -108,12 +166,33 @@
     return HORA.test(linea) || PAISES.has(clave(linea).replace(/\.$/, ''));
   }
 
+  /**
+   * «LUDAR DE MACIMIENTO / LLOC DE NAKEME»: la etiqueta de otro bloque con letras mal leídas. Cada mitad de una
+   * etiqueta bilingüe se compara con las conocidas.
+   */
+  function esEtiquetaDeOtroBloqueMalLeida(texto) {
+    return texto
+      .toLowerCase()
+      .split('/')
+      .some((mitad) => {
+        const parte = mitad.replace(/[^a-z0-9]/g, '');
+        return (
+          parte.length >= MIN_LETRAS_ETIQUETA_MAL_LEIDA &&
+          ETIQUETAS_DE_OTRO_BLOQUE.some(
+            (etiqueta) =>
+              Math.abs(parte.length - etiqueta.length) <= HOLGURA_ETIQUETA_MAL_LEIDA &&
+              ratio(parte, etiqueta) >= PARECIDO_ETIQUETA_MAL_LEIDA,
+          )
+        );
+      });
+  }
+
   /** ¿Empieza aquí otro campo del reverso (o es una línea de la MRZ)? Con la M leída como W también. */
   function cierraBloque(texto) {
     const plano = sinEspacios(texto).replace(/w/g, 'm');
     if (mrzLineas.parecida(limpiar(texto)) || CIERRA_AL_EMPEZAR.some((inicio) => plano.startsWith(inicio)))
       return true;
-    return FIN_DE_BLOQUE.some((fin) => plano.includes(fin));
+    return FIN_DE_BLOQUE.some((fin) => plano.includes(fin)) || esEtiquetaDeOtroBloqueMalLeida(texto);
   }
 
   const contieneAlguno = (texto, palabras) =>
@@ -137,7 +216,7 @@
     const bloque = [];
     for (const texto of lineas.slice(desde)) {
       const linea = limpiar(texto);
-      if (cierraBloque(linea) || esCampoEtiquetado(linea)) break;
+      if (cierraBloque(linea) || esCampoEtiquetado(linea) || llevaDniNie(linea)) break;
       if (esRuido(linea)) continue;
       bloque.push(linea);
       if (bloque.length >= maximo) break;
@@ -150,47 +229,32 @@
   /** La línea con la etiqueta del domicilio y lo que lleva escrito junto a ella: { indice, resto } o null. */
   function buscarEtiqueta(lineas) {
     for (const [indice, linea] of lineas.entries()) {
+      if (esDeLaBanda(linea)) continue;
       const { tiene, resto } = quitarEtiqueta(limpiar(linea));
-      if (tiene) return { indice, resto };
+      if (tiene) return { indice, resto: quitarDniNie(resto) };
     }
     return null;
   }
 
-  const esProvincia = (texto) => Boolean(direccion.nombreDeProvincia(texto));
-
-  /** Sin etiqueta, con el lugar de nacimiento como ancla: el domicilio está justo encima de él. */
-  function bloqueEncima(lineas, ancla) {
-    const encima = [];
-    for (let i = ancla - 1; i > Math.max(-1, ancla - MAX_LINEAS_ENCIMA - 1); i--) {
-      const linea = limpiar(lineas[i]);
-      if (contieneAlguno(linea, DE_FILIACION)) return { bloque: [], filiacion: true };
-      if (cierraBloque(linea)) break;
-      if (!esRuido(linea)) encima.unshift(linea);
-    }
-    return { bloque: encima, filiacion: false };
-  }
-
-  /** En la tarjeta de residencia el domicilio va debajo del lugar de nacimiento (y su valor): hacia abajo. */
-  function bloqueDebajo(lineas, ancla) {
-    const bloque = recogerBloque(lineas, ancla + 2);
-    return bloque.length >= 3 && esProvincia(bloque[bloque.length - 1]) ? bloque : [];
-  }
-
-  function bloqueSinEtiqueta(lineas) {
-    const ancla = lineas.findIndex((linea) => contieneAlguno(limpiar(linea), ANCLAS_DE_NACIMIENTO));
-    if (ancla < 0) return [];
-    const { bloque, filiacion } = bloqueEncima(lineas, ancla);
-    if (bloque.length >= 2) return bloque;
-    return filiacion ? [] : bloqueDebajo(lineas, ancla);
-  }
-
-  /** El bloque del domicilio de unas líneas: tras la etiqueta o, sin ella, junto al lugar de nacimiento. */
+  /**
+   * El bloque del domicilio tras su etiqueta (vacío si no hay etiqueta o no tiene nada debajo: entonces no era la
+   * etiqueta y se busca sin ella, con App.domicilioSinEtiqueta).
+   */
   function buscarBloque(lineas) {
     const etiqueta = buscarEtiqueta(lineas);
-    if (!etiqueta) return bloqueSinEtiqueta(lineas);
+    if (!etiqueta) return [];
     const bloque = etiqueta.resto && !esRuido(etiqueta.resto) ? [etiqueta.resto] : [];
     return [...bloque, ...recogerBloque(lineas, etiqueta.indice + 1, MAX_LINEAS_BLOQUE - bloque.length)];
   }
 
-  raiz.App.domicilioBloque = { buscarBloque };
+  raiz.App.domicilioBloque = {
+    buscarBloque,
+    quitarEtiqueta,
+    cierraBloque,
+    esRuido,
+    recogerBloque,
+    contieneAlguno,
+    ANCLAS_DE_NACIMIENTO,
+    DE_FILIACION,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

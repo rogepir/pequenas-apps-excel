@@ -10,11 +10,12 @@
   'use strict';
 
   const { porId, rellenar } = raiz.Kit.pantalla;
-  const { entradaLectura, paginasPdf, clasificador } = raiz.App;
+  const { entradaLectura, paginasPdf } = raiz.App;
   const {
     motorOcr,
     lecturaDemo,
     lecturaFilas,
+    lecturaContexto,
     lecturaPagina,
     lecturaResultado,
     lecturaTanda,
@@ -23,13 +24,9 @@
     ayudas,
   } = raiz.App.pantalla;
   const { ESTADO } = lecturaFilas;
+  const { contextoDe, fraseDeLectura, FRASE_OMITIDA } = lecturaContexto;
 
-  const NOTA_DE_RESCATE = Object.freeze({
-    [lecturaPagina.RESCATE.MRZ]: 'Se ha releído la zona de lectura (MRZ) ampliada.',
-    [lecturaPagina.RESCATE.FRANJAS]: 'Se ha releído la página por franjas.',
-  });
   const MENSAJE = Object.freeze({
-    otro: 'No se reconoce el documento: prueba con una foto más cercana, recta y con buena luz.',
     abriendoPdf: 'Abriendo el PDF…',
     dibujando: 'Pasando la página a imagen…',
     noDibuja: 'No se ha podido pasar la página del PDF a imagen.',
@@ -46,10 +43,10 @@
   // --- Filas -------------------------------------------------------------------------------------
 
   /**
-   * Una fila nueva en la lista (antes de `antesDe`, si se da); `fuente` es la foto si ya se tiene y `ubicacion`
-   * { archivo, pagina } de dónde viene (cuentan desde 1).
+   * Una fila nueva en la lista (antes de `antesDe` o después de `despuesDe`, si se dan); `fuente` es la foto si ya
+   * se tiene y `ubicacion` { archivo, pagina } de dónde viene (cuentan desde 1).
    */
-  function nueva(archivo, nombre, ubicacion, { fuente = null, antesDe = null } = {}) {
+  function nueva(archivo, nombre, ubicacion, { fuente = null, antesDe = null, despuesDe = null } = {}) {
     const pagina = {
       archivo,
       nombre,
@@ -61,8 +58,9 @@
     };
     pagina.elementos = lecturaFilas.crearFila(pagina);
     if (fuente) ponerFuente(pagina, fuente);
-    paginas.push(pagina);
-    if (antesDe) antesDe.elementos.elemento.before(pagina.elementos.elemento);
+    paginas.splice(despuesDe ? paginas.indexOf(despuesDe) + 1 : paginas.length, 0, pagina);
+    if (despuesDe) despuesDe.elementos.elemento.after(pagina.elementos.elemento);
+    else if (antesDe) antesDe.elementos.elemento.before(pagina.elementos.elemento);
     else porId('lectura-paginas').append(pagina.elementos.elemento);
     return pagina;
   }
@@ -97,27 +95,24 @@
 
   // --- Leer ---------------------------------------------------------------------------------------
 
-  /** La frase que se queda en la fila de una foto leída: no se reconoce, o qué rescates hizo falta aplicar. */
-  const fraseDeLectura = (pagina) =>
-    pagina.tipo === clasificador.TIPO.OTRO
-      ? MENSAJE.otro
-      : pagina.rescates.map((r) => NOTA_DE_RESCATE[r]).join(' ');
-
-  /** Lo que la lectura de una página puede decir y pedir a su fila. */
-  function contextoDe(pagina) {
-    return {
-      decir: (mensaje) => {
-        if (pagina.cancelada) return;
-        pagina.mensaje = mensaje;
-        lecturaFilas.pintar(pagina);
-        lecturaTanda.avanzar({ texto: pagina.nombre, actual: 0 });
-      },
-      avanzar: (avance) => {
-        pagina.elementos.progreso.value = avance;
-        lecturaTanda.avanzar({ actual: avance });
-      },
-      cancelada: () => pagina.cancelada,
-    };
+  /** Una hoja con varios documentos: cada parte, en su fila (la primera, en la de la hoja). */
+  function repartirPartes(primera, partes) {
+    const total = partes.length + 1;
+    primera.elementos.nombre.textContent = `${primera.nombre} · parte 1 de ${total}`;
+    URL.revokeObjectURL(primera.url);
+    ponerFuente(primera, primera.imagen);
+    let anterior = primera;
+    for (const [i, parte] of partes.entries()) {
+      const nombre = `${primera.nombre} · parte ${i + 2} de ${total}`;
+      const fila = nueva(primera.archivo, nombre, parte.lectura.ubicacion, {
+        fuente: parte.imagen,
+        despuesDe: anterior,
+      });
+      Object.assign(fila, parte, { tipo: parte.lectura.tipo, estado: ESTADO.LISTO });
+      fila.mensaje = fraseDeLectura(fila);
+      lecturaFilas.pintar(fila);
+      anterior = fila;
+    }
   }
 
   /** Lee la foto de una fila (ya con su `fuente`) y la deja lista, o con su error, o sin tocar si se canceló. */
@@ -128,6 +123,7 @@
       const { lectura } = resultado;
       Object.assign(pagina, resultado, { tipo: lectura.tipo, estado: ESTADO.LISTO });
       pagina.mensaje = fraseDeLectura(pagina);
+      if (resultado.masTrozos) repartirPartes(pagina, resultado.masTrozos);
     } catch (error) {
       if (pagina.cancelada) return;
       Object.assign(pagina, { estado: ESTADO.ERROR, mensaje: error.message });
@@ -152,6 +148,7 @@
       ),
     );
     quitarFila(fila);
+    filas.forEach(lecturaFilas.pintar); // todas «leyendo» desde el principio
     return filas;
   }
 
@@ -168,10 +165,19 @@
     }
   }
 
-  /** Pasa a imagen y lee cada página del PDF abierto. */
+  /** Pasa a imagen y lee cada página del PDF abierto, salvo la digital cuyo propio texto demuestra que no aporta nada. */
   async function leerPaginasDePdf(abierto, filas, deGeneracion) {
+    let tipoAnterior = '';
     for (const [i, fila] of filas.entries()) {
-      if (!fila.cancelada && (await dibujarPagina(abierto, fila, i + 1))) await leerFoto(fila);
+      const omitir =
+        i > 0 && !fila.cancelada && paginasPdf.sePuedeSaltar(i, await abierto.texto(i + 1), tipoAnterior);
+      if (omitir) {
+        Object.assign(fila, { estado: ESTADO.OMITIDA, mensaje: FRASE_OMITIDA });
+        lecturaFilas.pintar(fila);
+      } else if (!fila.cancelada && (await dibujarPagina(abierto, fila, i + 1))) {
+        await leerFoto(fila);
+        tipoAnterior = fila.tipo || tipoAnterior;
+      }
       lecturaTanda.terminar(deGeneracion);
     }
   }
@@ -213,7 +219,7 @@
 
   // --- Entrada de archivos -----------------------------------------------------------------------
 
-  /** Una frase que explica por qué no se lee algo (límites de la tanda, PDF con más de 10 páginas). */
+  /** Una frase que explica por qué no se lee algo (límites de la tanda, PDF con más de 20 páginas). */
   function avisarDeEntrada(frase) {
     avisosDeEntrada.push(frase);
     ayudas.decir(porId('lectura-limites'), avisosDeEntrada.join(' '));

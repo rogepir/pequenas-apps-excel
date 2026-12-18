@@ -71,6 +71,7 @@
   function leerBanco(resultado, lineas, tipo) {
     const iban = buscadores.iban(lineas);
     anotar(resultado, 'iban', iban.leido, iban.valor);
+    if (iban.valor && iban.dudoso) resultado.notas.iban = iban.dudoso;
     const bic = buscarBic(lineas);
     poner(resultado, 'bic', bic, bic);
     const titular = buscarTitular(lineas, tipo);
@@ -81,6 +82,7 @@
   function leerSeguridadSocial(resultado, lineas) {
     const nuss = buscadores.nussEtiquetado(lineas);
     anotar(resultado, 'nuss', nuss.leido, nuss.valor);
+    if (nuss.valor && nuss.dudoso) resultado.notas.nuss = nuss.dudoso;
     leerReferencia(resultado, lineas, true);
   }
 
@@ -92,6 +94,7 @@
     if (lineas.length > MAX_LINEAS_DE_PAGINA_CORTA) return;
     const nuss = buscadores.nussEtiquetado(lineas);
     poner(resultado, 'nuss', nuss.leido, nuss.valor);
+    if (nuss.valor && nuss.dudoso) resultado.notas.nuss = nuss.dudoso;
   }
 
   /**

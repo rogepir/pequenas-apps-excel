@@ -19,13 +19,13 @@ public sealed class LectorDocumentos : IDisposable
 
     readonly OcrEngine motor;
 
-    /// <summary>Diagnóstico: el motor, para leerle los contadores de tiempo. No cambia nada.</summary>
+    /// <summary>Diagnóstico del taller: el motor, para leerle los contadores de tiempo. No cambia nada.</summary>
     public OcrEngine Motor => motor;
 
-    // Diagnóstico: cuántas lecturas pide cada paso y cuánto se lleva cada uno. Solo
+    // Diagnóstico del taller: cuántas lecturas pide cada paso y cuánto se lleva cada uno. Solo
     // cuenta y cronometra; no cambia ni una letra de lo que se lee. Lo usa el banco de pruebas
     // para saber dónde se va el tiempo (ver VELOCIDAD.md).
-    static readonly string[] Pasos = { "primera", "angulo", "mrz", "bandas" };
+    static readonly string[] Pasos = { "primera", "angulo", "mrz", "bandas", "zonas" };
     readonly Dictionary<string, int> cuenta = Pasos.Concat(new[] { "franjas_guardadas" }).ToDictionary(p => p, _ => 0);
     readonly Dictionary<string, long> ms = Pasos.ToDictionary(p => p, _ => 0L);
 
@@ -52,7 +52,10 @@ public sealed class LectorDocumentos : IDisposable
         return m;
     }
 
-    public static List<Mat> PdfAImagenes(byte[] datos, double escala = 2.0, int maxPaginas = 10)
+    /// <summary>Escala a la que se dibujan las páginas de un PDF (2 = 144 ppp).</summary>
+    public const double EscalaPdf = 2.0;
+
+    public static List<Mat> PdfAImagenes(byte[] datos, double escala = EscalaPdf, int maxPaginas = 10)
     {
         var res = new List<Mat>();
         using var doc = DocLib.Instance.GetDocReader(datos, new PageDimensions(escala));
@@ -77,8 +80,10 @@ public sealed class LectorDocumentos : IDisposable
         return res;
     }
 
+    static bool EsPdf(string nombre) => Path.GetExtension(nombre).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
+
     public static List<Mat> ArchivoAImagenes(string nombre, byte[] datos) =>
-        Path.GetExtension(nombre).Equals(".pdf", StringComparison.OrdinalIgnoreCase) ? PdfAImagenes(datos) : new List<Mat> { Decodifica(datos) };
+        EsPdf(nombre) ? PdfAImagenes(datos, maxPaginas: Mejoras.L110_PdfEnteros ? PaginasDePdf.Maximo : 10) : new List<Mat> { Decodifica(datos) };
 
     // ------------------------------------------------------------- OCR
     static Mat Reduce(Mat img)
@@ -121,9 +126,21 @@ public sealed class LectorDocumentos : IDisposable
         return Mediana(banda.Select(c => c.CentroY)) < Mediana(resto.Select(c => c.CentroY));
     }
 
-    public static bool BienOrientada(List<Caja> cajas) => !TextoTumbado(cajas) && !MrzBocaAbajo(cajas);
+    const int RenglonesParaJuzgar = 4;
 
-    static Mat Gira(Mat img, int angulo)   // PIL rotate(ang, expand=True): antihorario
+    /// <summary>
+    /// L90: la foto está del revés. El motor endereza cada renglón por su cuenta, así que las palabras salen bien leídas, pero el orden de la página queda
+    /// invertido (el rótulo debajo de su dato, el segundo apellido antes que el primero). Cuenta por letras: un número corto engaña al clasificador de giro.
+    /// </summary>
+    public static bool PaginaBocaAbajo(List<Caja> cajas) =>
+        Mejoras.L90_PaginaBocaAbajo && cajas.Count >= RenglonesParaJuzgar
+        && cajas.Where(c => c.BocaAbajo).Sum(c => c.Texto.Length) * 2 > cajas.Sum(c => c.Texto.Length);
+
+    static bool DelReves(List<Caja> cajas) => MrzBocaAbajo(cajas) || PaginaBocaAbajo(cajas);
+
+    public static bool BienOrientada(List<Caja> cajas) => !TextoTumbado(cajas) && !DelReves(cajas);
+
+    internal static Mat Gira(Mat img, int angulo)   // PIL rotate(ang, expand=True): antihorario
     {
         var r = new Mat();
         Cv2.Rotate(img, r, angulo switch { 90 => RotateFlags.Rotate90Counterclockwise, 180 => RotateFlags.Rotate180, 270 => RotateFlags.Rotate90Clockwise, _ => throw new ArgumentException() });
@@ -139,17 +156,17 @@ public sealed class LectorDocumentos : IDisposable
 
         var mejor = new Pagina { Cajas = cajas, Lineas = lineas, Ancho = ancho, Alto = alto };
         int mejorScore = derecha ? score : -1;
-        int[] angulos = TextoTumbado(cajas) ? new[] { 270, 90 } : MrzBocaAbajo(cajas) ? new[] { 180 } : new[] { 270, 90, 180 };
+        int[] angulos = TextoTumbado(cajas) ? new[] { 270, 90 } : DelReves(cajas) ? new[] { 180 } : new[] { 270, 90, 180 };
         foreach (var ang in angulos)
         {
             var girada = Gira(img, ang);
             var (l2, s2, c2, a2, h2) = Mide("angulo", () => EjecutaOcr(girada));
             if (!BienOrientada(c2)) { girada.Dispose(); continue; }
-            if (Mrz.ParseaDesdeTexto(l2) != null) { mejor.ImagenOrientada?.Dispose(); return new Pagina { Cajas = c2, Lineas = l2, Ancho = a2, Alto = h2, ImagenOrientada = Mejoras.L2_Mrz ? girada : Libera(girada) }; }
+            if (Mrz.ParseaDesdeTexto(l2) != null) { mejor.ImagenOrientada?.Dispose(); return new Pagina { Cajas = c2, Lineas = l2, Ancho = a2, Alto = h2, Giro = ang, ImagenOrientada = Mejoras.L2_Mrz ? girada : Libera(girada) }; }
             if (s2 > mejorScore)
             {
                 mejor.ImagenOrientada?.Dispose();
-                mejor = new Pagina { Cajas = c2, Lineas = l2, Ancho = a2, Alto = h2, ImagenOrientada = Mejoras.L2_Mrz ? girada : Libera(girada) }; mejorScore = s2;
+                mejor = new Pagina { Cajas = c2, Lineas = l2, Ancho = a2, Alto = h2, Giro = ang, ImagenOrientada = Mejoras.L2_Mrz ? girada : Libera(girada) }; mejorScore = s2;
             }
             else girada.Dispose();
         }
@@ -200,12 +217,23 @@ public sealed class LectorDocumentos : IDisposable
     public Pagina OcrPagina(Mat img)
     {
         var pagina = OcrOrientada(img);
-        if (Mrz.ParseaDesdeTexto(pagina.Lineas) != null) return pagina;
-        return RescataMrz(img, pagina);
+        if (Mrz.ParseaDesdeTexto(pagina.Lineas) == null) pagina = RescataMrz(img, pagina);
+        if (Mejoras.L68_Enderezado) Enderezado.Aplica(pagina);   // después del rescate: RescataMrz recorta la foto con las cajas sin girar
+        return pagina;
     }
 
     // ------------------------------------------------------------ expediente
     public sealed record Archivo(string Nombre, byte[] Datos);
+
+    /// <summary>Una página por leer. El texto propio solo lo traen los PDF digitales; en el resto va vacío.</summary>
+    sealed record Entrada(string Nombre, Mat Img, string Texto);
+
+    static List<Entrada> Prepara(Archivo a)
+    {
+        var imagenes = ArchivoAImagenes(a.Nombre, a.Datos);
+        var textos = Mejoras.L110_PdfEnteros && EsPdf(a.Nombre) ? PaginasDePdf.Textos(a.Datos) : new();
+        return imagenes.Select((m, i) => new Entrada(a.Nombre, m, textos.ElementAtOrDefault(i) ?? "")).ToList();
+    }
 
     /// <summary>Avance de la lectura para la pantalla: paso («preparar», «leer», «reglas»), archivo actual y contador.</summary>
     public sealed record ProgresoLectura(string Paso, string? Archivo, int Hecho, int Total);
@@ -215,25 +243,38 @@ public sealed class LectorDocumentos : IDisposable
     {
         var lista = archivos.ToList();
         if (lista.Count == 0) throw new ArgumentException("No se ha proporcionado ningún documento.");
-        var entradas = new List<(string nombre, Mat img)>();
+        var entradas = new List<Entrada>();
+        var pdfDe = new Dictionary<string, byte[]>();   // L111: para volver a dibujar a más resolución la página que se parte
+        foreach (var a in lista) if (EsPdf(a.Nombre)) pdfDe.TryAdd(a.Nombre, a.Datos);
         var paginas = new List<Pagina>(); var imagenDe = new Dictionary<Pagina, Mat>(ReferenceEqualityComparer.Instance);
         try
         {
             progreso?.Invoke(new ProgresoLectura("preparar", null, 0, lista.Count));
-            foreach (var a in lista) { cancelar.ThrowIfCancellationRequested(); foreach (var img in ArchivoAImagenes(a.Nombre, a.Datos)) entradas.Add((a.Nombre, img)); }
+            foreach (var a in lista) { cancelar.ThrowIfCancellationRequested(); entradas.AddRange(Prepara(a)); }
             int n = 0;
             var pagsDe = new Dictionary<string, int>(); var primerTipo = new Dictionary<string, string>();
-            foreach (var (nombre, img) in entradas)
+            foreach (var (nombre, img, texto) in entradas)
             {
                 cancelar.ThrowIfCancellationRequested();
-                // L26 (velocidad): un PDF cuya primera página no es un documento útil (o que ya lleva 3 páginas) no se lee entero
+                // L110 sustituye a L26. L26 (velocidad): un PDF cuya primera página no es un documento útil (o que ya lleva 3 páginas) no se lee entero
                 int k = pagsDe.GetValueOrDefault(nombre); pagsDe[nombre] = k + 1;
-                if (Mejoras.L26_PdfLargos && k >= 1 && (k >= 3 || primerTipo.GetValueOrDefault(nombre) is Clasificador.Desconocido or Clasificador.Nomina or Clasificador.SeguridadSocial)) { n++; continue; }   // vida laboral: el nº está en la 1.ª página, el resto es el historial
+                if (Mejoras.L110_PdfEnteros) { if (PaginasDePdf.SePuedeSaltar(k, texto, primerTipo.GetValueOrDefault(nombre))) { n++; continue; } }
+                else if (Mejoras.L26_PdfLargos && k >= 1 && (k >= 3 || primerTipo.GetValueOrDefault(nombre) is Clasificador.Desconocido or Clasificador.Nomina or Clasificador.SeguridadSocial)) { n++; continue; }   // vida laboral: el nº está en la 1.ª página, el resto es el historial
                 progreso?.Invoke(new ProgresoLectura("leer", nombre, n, entradas.Count));
                 var pag = OcrPagina(img);
-                pag.Origen = nombre; pag.Tipo = Clasificador.Clasifica(pag.Lineas);
-                if (k == 0) primerTipo[nombre] = pag.Tipo;
-                imagenDe[pag] = Mejoras.L2_Mrz && pag.ImagenOrientada != null ? pag.ImagenOrientada : img; paginas.Add(pag); n++;
+                pag.Origen = nombre; pag.Tipo = Clasificador.ClasificaPagina(pag);
+                if (k == 0 || Mejoras.L110_PdfEnteros) primerTipo[nombre] = pag.Tipo;   // con L110, el de la última página leída
+                // L111: una hoja con varios documentos se parte, y cada trozo se lee como si hubiera llegado en su propio archivo (mismo Origen)
+                var trozos = Mejoras.L111_HojaConVarios ? RecorteDeHoja.Trocea(this, pag, img, texto, pdfDe.GetValueOrDefault(nombre), k) : null;
+                if (Mejoras.L131_BandaAMediasEnPdf) trozos ??= BandaAMedias.Relee(this, pag, texto, pdfDe.GetValueOrDefault(nombre), k);
+                trozos ??= new() { (pag, Mejoras.L2_Mrz && pag.ImagenOrientada != null ? pag.ImagenOrientada : img) };
+                foreach (var (p, imagen) in trozos)
+                {
+                    p.Origen = nombre; if (!ReferenceEquals(p, pag)) p.Tipo = Clasificador.ClasificaPagina(p);
+                    imagenDe[p] = imagen; paginas.Add(p);
+                    if (Mejoras.L67_RelecturaDeZonas) RelecturaDeZonas.Completa(p, imagen, m => Mide("zonas", () => motor.Lee(m)));
+                }
+                n++;
             }
             cancelar.ThrowIfCancellationRequested();
             progreso?.Invoke(new ProgresoLectura("reglas", null, entradas.Count, entradas.Count));
@@ -253,6 +294,6 @@ public sealed class LectorDocumentos : IDisposable
             progreso?.Invoke(new ProgresoLectura("listo", null, entradas.Count, entradas.Count));
             return (res, paginas);
         }
-        finally { foreach (var m in imagenDe.Values) m.Dispose(); foreach (var (_, im) in entradas) im.Dispose(); foreach (var pg in paginas) pg.ImagenOrientada?.Dispose(); }
+        finally { foreach (var m in imagenDe.Values) m.Dispose(); foreach (var e in entradas) e.Img.Dispose(); foreach (var pg in paginas) pg.ImagenOrientada?.Dispose(); }
     }
 }

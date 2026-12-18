@@ -8,6 +8,8 @@ public sealed class MrzResult
     public List<string> Dudosos { get; } = new();
     /// <summary>L2b: la banda se reparó (carácter perdido o confundido); los campos de texto no llevan dígito de control.</summary>
     public bool Reparada;
+    /// <summary>La banda es la de un pasaporte (TD3), no la de un DNI o una TIE (TD1): su validez y su número de soporte son los del pasaporte.</summary>
+    public bool EsTd3;
 }
 
 /// <summary>Lectura de la zona MRZ (TD1) del DNI/NIE. Port exacto de mrz.py.</summary>
@@ -128,6 +130,16 @@ public static class Mrz
         return (ap.Count > 0 ? ap[0] : null, ap.Count > 1 ? string.Join(" ", ap.Skip(1)) : null, da.Count > 0 ? string.Join(" ", da) : null);
     }
 
+    /// <summary>El número de soporte de un DNI o una TIE: tres letras y seis cifras («BAB123456»).</summary>
+    static readonly Regex ReSoporte = new(@"^[A-Z]{3}\d{6}$", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// ¿Falla el dígito de control? Antes, si en su casilla había una letra (un «&lt;» o la nacionalidad corridos por un carácter perdido) no se comprobaba nada y el dato quedaba
+    /// en verde con las cifras desalineadas. L92: una casilla que no es cifra no comprueba nada, así que el dato no está comprobado.
+    /// </summary>
+    static bool NoCuadra(char control, string datos) =>
+        char.IsDigit(control) ? DigitoControl(datos) != (int)char.GetNumericValue(control) : Mejoras.L92_ControlQueNoEsCifra;
+
     public static MrzResult? ParseaTd1(List<string> lineas)
     {
         if (lineas.Count != 3) return null;
@@ -135,7 +147,9 @@ public static class Mrz
         var res = new MrzResult();
         var numDoc = l1.Substring(5, 9).TrimEnd('<'); char cdDoc = l1[14]; var opcional = l1[15..30].TrimEnd('<');
         res.NumeroSoporte = numDoc.Length > 0 ? numDoc : null;
-        if (char.IsDigit(cdDoc) && DigitoControl(l1.Substring(5, 9)) != (int)char.GetNumericValue(cdDoc)) res.Dudosos.Add("numero_soporte");
+        if (NoCuadra(cdDoc, l1.Substring(5, 9))) res.Dudosos.Add("numero_soporte");
+        // L93: el control del número de soporte no distingue una letra de la cifra que vale lo mismo módulo 10 (6/G, 1/L, 3/D, 5/F, 0/K...) ni «<» de «K»: se comprueba la forma (3 letras y 6 cifras).
+        if (Mejoras.L93_SoporteConSuForma && numDoc.Length > 0 && !ReSoporte.IsMatch(numDoc)) res.Dudosos.Add("numero_soporte");
         var m = ReBuscaDni.Match(opcional);
         if (m.Success) res.DniNie = m.Value;
         if (res.DniNie != null && !ValidDniNie(res.DniNie)) res.Dudosos.Add("dni_nie");
@@ -143,10 +157,10 @@ public static class Mrz
         string nac = l2[..6]; char cdNac = l2[6]; char sexo = l2[7]; string cad = l2.Substring(8, 6); char cdCad = l2[14];
         string pais = l2.Substring(15, 3).Replace("<", "");
         res.FechaNacimiento = AAMMDDaFecha(nac, false);
-        if (char.IsDigit(cdNac) && DigitoControl(nac) != (int)char.GetNumericValue(cdNac)) res.Dudosos.Add("fecha_nacimiento");
+        if (NoCuadra(cdNac, nac)) res.Dudosos.Add("fecha_nacimiento");
         res.Sexo = sexo == 'M' || sexo == 'F' ? sexo.ToString() : null;
         res.ValidezDocumento = AAMMDDaFecha(cad, true);
-        if (char.IsDigit(cdCad) && DigitoControl(cad) != (int)char.GetNumericValue(cdCad)) res.Dudosos.Add("validez_documento");
+        if (NoCuadra(cdCad, cad)) res.Dudosos.Add("validez_documento");
         res.Nacionalidad = pais.Length > 0 ? pais : null;
         if (Mejoras.L10_Pais && pais.Length > 0)
         {
@@ -154,7 +168,7 @@ public static class Mrz
             res.Nacionalidad = cod;
             if (reparado || !conocido) res.Dudosos.Add("nacionalidad");   // el código de país no tiene dígito de control
         }
-        // L20: «Z0000000M» leído «20000000M» tiene la misma letra de control (Z cuenta como 2): si la nacionalidad no es española, un «DNI» que empieza por 0, 1 o 2 es un NIE con la X, Y o Z mal leída.
+        // L20: «Z1111111D» leído «21111111D» tiene la misma letra de control (Z cuenta como 2): si la nacionalidad no es española, un «DNI» que empieza por 0, 1 o 2 es un NIE con la X, Y o Z mal leída.
         if (Mejoras.L20_NieDigito && res.DniNie != null && res.Nacionalidad is { Length: > 0 } nacL20 && nacL20 != "ESP" && Regex.IsMatch(res.DniNie, @"^[012]\d{7}[A-Z]$"))
         {
             var candidato = "XYZ"[res.DniNie[0] - '0'] + res.DniNie[1..];
@@ -163,7 +177,7 @@ public static class Mrz
         (res.PrimerApellido, res.SegundoApellido, res.Nombre) = PartirNombres(l3);
         // L14: sin «<<» (el OCR lo leyó como letras) el reparto apellidos/nombre no es fiable; los nombres no llevan dígito de control.
         if (Mejoras.L14_Cautela && !l3.TrimEnd('<').Contains("<<")) { res.Dudosos.Add("primer_apellido"); res.Dudosos.Add("segundo_apellido"); res.Dudosos.Add("nombre"); }
-        // L19: una «palabra» de 12 letras o más en el nombre o los apellidos casi siempre son dos pegadas por un «&lt;» mal leído («CARMENMARIANA»): a revisar.
+        // L19: una «palabra» de 12 letras o más en el nombre o los apellidos casi siempre son dos pegadas por un «&lt;» mal leído («ANAMARIACLUISA»): a revisar.
         if (Mejoras.L19_NombrePegado)
         {
             if (res.PrimerApellido?.Split(' ').Any(t => t.Length >= 12) == true) res.Dudosos.Add("primer_apellido");

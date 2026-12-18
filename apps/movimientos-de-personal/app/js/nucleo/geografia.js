@@ -179,5 +179,11 @@
     return { ...informe, cps };
   }
 
-  raiz.App.geografia = { buscarMunicipio, existeCp, provinciasDeCp, revisar };
+  raiz.App.geografia = {
+    buscarMunicipio,
+    cpsDelMunicipio: geografiaTabla.cpsDelMunicipio,
+    existeCp,
+    provinciasDeCp,
+    revisar,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
